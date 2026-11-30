@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:petamigo/core/relogio.dart';
 import 'package:petamigo/core/ui/ui.dart';
 import 'package:petamigo/features/inicio/apresentacao/telas/tela_inicio.dart';
+import 'package:petamigo/features/privacidade/apresentacao/providers/privacidade_providers.dart';
 import 'package:petamigo/features/privacidade/apresentacao/telas/dialogo_seus_dados.dart';
 
 import '../apoio/inicio_falso.dart';
@@ -61,6 +62,66 @@ void main() {
 
     await tester.tap(find.widgetWithText(PaBotao, 'Voltar'));
     await tester.pumpAndSettle();
+    expect(find.byType(DialogoSeusDados), findsNothing);
+  });
+
+  testWidgets('"Exportar dados" aciona o exportarDadosProvider (P5-2.2)', (tester) async {
+    var exportou = 0;
+    final pets = PetsFalsos(iniciais: [(luna(), 5.4)]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...overridesSemBanco(pets),
+          exportarDadosProvider.overrideWithValue(() async => exportou++),
+        ],
+        child: appDeTeste(const Scaffold(body: DialogoSeusDados())),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(PaBotao, 'Exportar dados'));
+    await tester.pumpAndSettle();
+    expect(exportou, 1);
+  });
+
+  testWidgets('"Excluir todos os dados" abre 23 em modo integral e executa ao confirmar (P5-1.2)', (tester) async {
+    var excluiu = 0;
+    final pets = PetsFalsos(iniciais: [(luna(), 5.4)]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...overridesSemBanco(pets),
+        ],
+        child: appDeTeste(
+          Scaffold(
+            body: Builder(
+              builder: (context) => PaBotao.primario(
+                texto: 'Abrir',
+                aoTocar: () => mostrarPaDialogo<void>(
+                  context,
+                  builder: (_) => DialogoSeusDados(
+                    aoExcluirTodosOsDados: () async => excluiu++,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(PaBotao, 'Abrir'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(PaBotao, 'Excluir todos os dados'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ação sobre todos os dados.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(PaBotao, 'Confirmar exclusão'));
+    await tester.pumpAndSettle();
+
+    expect(excluiu, 1);
     expect(find.byType(DialogoSeusDados), findsNothing);
   });
 }
