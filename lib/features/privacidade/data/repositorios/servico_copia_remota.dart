@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../core/banco/daos/config_dao.dart';
@@ -31,10 +32,12 @@ final class AutenticacaoCopiaFirebase implements AutenticacaoCopia {
   FirebaseAuth get _instancia => _auth ?? FirebaseAuth.instance;
 
   @override
-  String? get emailAtual => _instancia.currentUser?.email;
+  String? get emailAtual =>
+      _auth == null && Firebase.apps.isEmpty ? null : _instancia.currentUser?.email;
 
   @override
-  String? get uidAtual => _instancia.currentUser?.uid;
+  String? get uidAtual =>
+      _auth == null && Firebase.apps.isEmpty ? null : _instancia.currentUser?.uid;
 
   @override
   Future<String> entrarOuCriarConta(String email, String senha) async {

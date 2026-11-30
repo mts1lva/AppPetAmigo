@@ -174,7 +174,9 @@ class _DialogoCopiaRemotaOpcionalState
   Widget build(BuildContext context) {
     final estado = ref.watch(estadoCopiaProvider).value;
     final ligada = widget.copiaAtivaOverride ?? (estado != null && estado is! CopiaDesligada);
-    final emailConta = widget.emailInicial ?? ref.read(autenticacaoCopiaProvider).emailAtual ?? '';
+    final emailConta = !ligada
+        ? ''
+        : (widget.emailInicial ?? ref.read(autenticacaoCopiaProvider).emailAtual ?? '');
 
     return PaDialogo(
       titulo: DialogoCopiaRemotaOpcional.titulo,
