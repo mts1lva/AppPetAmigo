@@ -111,4 +111,44 @@ final class FakeRemoto implements RemotoSync {
     totalCommits++;
     historicoLotes.add(List.unmodifiable(escritas));
   }
+
+  @override
+  Future<void> enviarDocumentoUnico(String uid, EscritaLote escrita) async {
+    final agora = _agora();
+    gravarRemoto(
+      uid,
+      DocumentoRemoto(
+        colecao: escrita.colecao,
+        id: escrita.id,
+        dados: Map<String, Object?>.unmodifiable(escrita.dados),
+        versao: escrita.versao,
+        atualizadoEm: agora,
+        dispositivoId: escrita.dispositivoId,
+        excluido: escrita.excluido,
+      ),
+    );
+  }
+
+  @override
+  Future<List<DocumentoRemoto>> buscarAlterados(
+    String uid,
+    String colecao, {
+    DateTime? desde,
+  }) async {
+    final docs = _banco[uid]?[colecao];
+    if (docs == null) return const [];
+    return [
+      for (final doc in docs.values)
+        if (desde == null || doc.atualizadoEm.isAfter(desde)) doc,
+    ];
+  }
+
+  @override
+  Future<void> apagarTodosOsDados(String uid, List<String> colecoes) async {
+    final doUsuario = _banco[uid];
+    if (doUsuario == null) return;
+    for (final colecao in colecoes) {
+      doUsuario.remove(colecao);
+    }
+  }
 }
