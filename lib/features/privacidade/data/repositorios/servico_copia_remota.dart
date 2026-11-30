@@ -24,7 +24,7 @@ abstract interface class AutenticacaoCopia {
 
 /// Implementação real sobre `firebase_auth`.
 final class AutenticacaoCopiaFirebase implements AutenticacaoCopia {
-  AutenticacaoCopiaFirebase({FirebaseAuth? auth}) : _auth = auth;
+  AutenticacaoCopiaFirebase({this._auth});
 
   final FirebaseAuth? _auth;
 
@@ -84,10 +84,9 @@ final class ServicoCopiaRemota {
     required this._remoto,
     required this._wifi,
     required this._motor,
-    Future<void> Function()? reagendarTodos,
+    this._reagendarTodos,
     DateTime Function()? agora,
-  })  : _reagendarTodos = reagendarTodos,
-        _agora = agora ?? DateTime.now;
+  }) : _agora = agora ?? DateTime.now;
 
   final BancoLocal _banco;
   final AutenticacaoCopia _auth;

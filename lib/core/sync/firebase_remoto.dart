@@ -16,7 +16,7 @@ import 'wifi.dart';
 ///   Wi-Fi e desligada no `finally` via [desligarRede].
 /// - Envio em lote usa um único `WriteBatch` (máximo de 500 operações).
 final class FirebaseRemoto implements RemotoSync {
-  FirebaseRemoto({FirebaseFirestore? firestore}) : _firestore = firestore;
+  FirebaseRemoto({this._firestore});
 
   final FirebaseFirestore? _firestore;
 

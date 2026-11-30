@@ -52,8 +52,12 @@ class _DialogoSeusDadosState extends ConsumerState<DialogoSeusDados> {
     if (_ocupado) return;
     setState(() => _ocupado = true);
     try {
-      final acao = widget.aoExportarDados ?? ref.read(exportarDadosProvider);
-      await acao();
+      final acao = widget.aoExportarDados;
+      if (acao != null) {
+        await acao();
+      } else {
+        await ref.read(exportarDadosProvider)();
+      }
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }

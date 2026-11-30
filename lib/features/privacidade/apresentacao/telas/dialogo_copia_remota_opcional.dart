@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -119,7 +120,9 @@ class _DialogoCopiaRemotaOpcionalState
           final nav = Navigator.of(context);
           final ctx = nav.context;
           nav.pop();
-          await abrirCopiaRemota(ctx);
+          if (ctx.mounted) {
+            await abrirCopiaRemota(ctx);
+          }
         case ResultadoAtivacaoCopia.semWifi:
           setState(() => _mensagemAviso = DialogoCopiaRemotaOpcional.mensagemSemWifi);
         case ResultadoAtivacaoCopia.credenciaisInvalidas:
