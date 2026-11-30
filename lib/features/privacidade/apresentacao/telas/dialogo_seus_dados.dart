@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/ui/ui.dart';
 import '../../../pets/apresentacao/providers/pet_atual_provider.dart';
 import '../../../pets/apresentacao/providers/pets_providers.dart';
+import '../../domain/entidades/estado_copia.dart';
+import '../providers/estado_copia_provider.dart';
 import '../providers/privacidade_providers.dart';
+import 'dialogo_copia_remota.dart';
+import 'dialogo_copia_remota_opcional.dart';
 
 /// Abre a tela 14 "Seus dados", a partir do card "Seu controle" do Início.
 Future<void> abrirSeusDados(BuildContext context) {
@@ -84,10 +88,26 @@ class _DialogoSeusDadosState extends ConsumerState<DialogoSeusDados> {
       subtitulo: DialogoSeusDados.subtituloSeusDados,
       texto: textoSeusDados(nomePet),
       botoes: [
-        // TODO(P5-3.2): abrir a tela 15 (desligada) ou 16 (ligada).
         PaBotao.primario(
           texto: DialogoSeusDados.botaoCopiaRemota,
-          aoTocar: _ocupado ? null : (widget.aoAbrirCopiaRemota ?? () {}),
+          aoTocar: _ocupado
+              ? null
+              : () {
+                  if (widget.aoAbrirCopiaRemota != null) {
+                    widget.aoAbrirCopiaRemota!();
+                    return;
+                  }
+                  final estado = ref.read(estadoCopiaProvider).value;
+                  final ligada = estado != null && estado is! CopiaDesligada;
+                  final nav = Navigator.of(context);
+                  final ctx = nav.context;
+                  nav.pop();
+                  if (ligada) {
+                    abrirCopiaRemota(ctx);
+                  } else {
+                    abrirCopiaRemotaOpcional(ctx);
+                  }
+                },
         ),
         PaBotao.primario(
           texto: DialogoSeusDados.botaoExportarDados,

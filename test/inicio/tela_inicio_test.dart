@@ -53,6 +53,7 @@ Future<void> montar(
         agoraProvider.overrideWithValue(() => agora),
         ultimaPesagemProvider.overrideWith((ref, petId) => pesos[petId] ?? Stream.value(null)),
         sugestoesAdiadasRepositorioProvider.overrideWithValue(adiadas ?? AdiadasFalsas()),
+        ...overridesPrivacidadeFalsa,
         ...extras,
       ],
       child: appDeTeste(const Scaffold(body: TelaInicio())),

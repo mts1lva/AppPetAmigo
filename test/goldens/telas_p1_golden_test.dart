@@ -62,6 +62,7 @@ Future<void> montarLuna(WidgetTester tester) async {
         ]),
       ),
       sugestoesAdiadasRepositorioProvider.overrideWithValue(AdiadasFalsas()),
+      ...overridesPrivacidadeFalsa,
     ],
     child: const PetAmigoApp(),
   ));

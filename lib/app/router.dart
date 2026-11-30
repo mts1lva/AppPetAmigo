@@ -11,6 +11,7 @@ import '../features/atividades/apresentacao/telas/tela_atividades.dart';
 import '../features/pets/apresentacao/providers/pet_atual_provider.dart';
 import '../features/pets/apresentacao/telas/dialogo_dados_pet.dart';
 import '../features/pets/apresentacao/telas/tela_vamos_comecar.dart';
+import '../features/privacidade/apresentacao/providers/privacidade_providers.dart';
 import 'tema/cores.dart';
 
 /// Rotas do app (`docs/specs/comum/navegacao.md`). Só existem as 4 abas e o
@@ -60,7 +61,7 @@ final roteadorProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Rotas.comecar,
-        builder: (context, state) => TelaVamosComecar(aoCadastrar: () => abrirDadosPet(context)),
+        builder: (context, state) => const _PaginaComecar(),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, abas) => EstruturaAbas(abas: abas),
@@ -91,6 +92,19 @@ final roteadorProvider = Provider<GoRouter>((ref) {
   });
   return roteador;
 });
+
+class _PaginaComecar extends ConsumerWidget {
+  const _PaginaComecar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mensagem = ref.watch(mensagemRemocaoRemotaProvider).value;
+    return TelaVamosComecar(
+      aoCadastrar: () => abrirDadosPet(context),
+      mensagemRemocaoRemota: mensagem,
+    );
+  }
+}
 
 /// Shell das 4 abas: cada aba guarda a própria pilha e rolagem
 /// (`indexedStack`) e a `PaNavegacao` fica fixa embaixo.

@@ -44,6 +44,7 @@ Future<void> montarApp(WidgetTester tester, PetsFalsos pets, {double escala = 2}
         (ref, petId) => Stream.value(Pesagem(id: 'pes-$petId', petId: petId, pesoKg: 5.4, dataHora: DateTime(2026, 9, 1))),
       ),
       sugestoesAdiadasRepositorioProvider.overrideWithValue(AdiadasFalsas()),
+      ...overridesPrivacidadeFalsa,
     ],
     child: const PetAmigoApp(),
   ));

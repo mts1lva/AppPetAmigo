@@ -10,10 +10,17 @@ import '../../../../core/ui/ui.dart';
 /// diálogo sem véu, em (20, 120) no frame do Figma (y = 120 inclui os 24 da
 /// barra de status, que aqui ficam com o `SafeArea`).
 class TelaVamosComecar extends StatelessWidget {
-  const TelaVamosComecar({super.key, required this.aoCadastrar});
+  const TelaVamosComecar({
+    super.key,
+    required this.aoCadastrar,
+    this.mensagemRemocaoRemota,
+  });
 
   /// Abre o 05 Dados do pet em modo cadastro.
   final VoidCallback? aoCadastrar;
+
+  /// Mensagem extra após exclusão integral com cópia remota ativa (P5-3.5).
+  final String? mensagemRemocaoRemota;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +40,8 @@ class TelaVamosComecar extends StatelessWidget {
               Semantics(header: true, child: const Text('Vamos começar?', style: PaTexto.titulo)),
               const Text('Cadastre seu cão ou gato.', style: PaTexto.legenda),
               const Text('Não há pet nem registros neste aparelho.', style: PaTexto.corpo),
+              if (mensagemRemocaoRemota != null)
+                Text(mensagemRemocaoRemota!, style: PaTexto.corpo),
               PaBotao.primario(texto: 'Cadastrar pet', aoTocar: aoCadastrar),
             ]),
           ),
