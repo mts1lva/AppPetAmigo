@@ -18,7 +18,7 @@ Future<void> compartilharArquivo(
     if (pasta.path
             .split(Platform.pathSeparator)
             .last
-            .startsWith('petamigo-exportacao-') &&
+            .startsWith('petamigo-') &&
         await pasta.exists() &&
         await pasta.list().isEmpty) {
       await pasta.delete();
