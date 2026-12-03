@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/formato/datas.dart';
-import '../../../../core/sync/firebase_remoto.dart';
+import '../providers/privacidade_providers.dart';
 import '../../../../core/sync/wifi.dart';
 import '../../../../core/ui/ui.dart';
 import '../../domain/entidades/estado_copia.dart';
@@ -19,34 +19,30 @@ String subtituloCopiaRemota(EstadoCopia estado, {bool sincronizando = false}) {
   if (sincronizando) return 'Local salvo • sincronizando';
   return switch (estado) {
     CopiaSincronizada(:final em) => 'Local salvo • atualizado às ${formatarHora(em)}',
-    CopiaDesligada() || CopiaPendente() || CopiaComFalha() || CopiaComConflito() =>
-      'Local salvo • aguardando Wi-Fi',
+    CopiaDesligada() ||
+    CopiaPendente() ||
+    CopiaComFalha() ||
+    CopiaComConflito() => 'Local salvo • aguardando Wi-Fi',
   };
 }
 
 /// Estado visual e texto da `PaMensagem` na tela 16 (`pacote-5` → 16).
 (PaMensagemEstado, String) mensagemCopiaRemota(EstadoCopia estado) => switch (estado) {
-      CopiaPendente(:final itens) => (
-          PaMensagemEstado.pendente,
-          'pendente: $itens alterações na fila',
-        ),
-      CopiaSincronizada(:final em) => (
-          PaMensagemEstado.sincronizado,
-          'sincronizado: cópia atualizada às ${formatarHora(em)}',
-        ),
-      CopiaComFalha() => (
-          PaMensagemEstado.falha,
-          'falha: dados locais preservados. Nova tentativa no próximo Wi-Fi.',
-        ),
-      CopiaComConflito(:final registros) => (
-          PaMensagemEstado.pendente,
-          'pendente: $registros alterações na fila',
-        ),
-      CopiaDesligada() => (
-          PaMensagemEstado.pendente,
-          'pendente: 0 alterações na fila',
-        ),
-    };
+  CopiaPendente(:final itens) => (PaMensagemEstado.pendente, 'pendente: $itens alterações na fila'),
+  CopiaSincronizada(:final em) => (
+    PaMensagemEstado.sincronizado,
+    'sincronizado: cópia atualizada às ${formatarHora(em)}',
+  ),
+  CopiaComFalha() => (
+    PaMensagemEstado.falha,
+    'falha: dados locais preservados. Nova tentativa no próximo Wi-Fi.',
+  ),
+  CopiaComConflito(:final registros) => (
+    PaMensagemEstado.pendente,
+    'pendente: $registros alterações na fila',
+  ),
+  CopiaDesligada() => (PaMensagemEstado.pendente, 'pendente: 0 alterações na fila'),
+};
 
 /// Tela 16 "Cópia remota" (`pacote-5` → 16; RF15; P5-3.3).
 class DialogoCopiaRemota extends ConsumerStatefulWidget {
@@ -59,7 +55,8 @@ class DialogoCopiaRemota extends ConsumerStatefulWidget {
   });
 
   static const titulo = 'Cópia remota';
-  static const textoFixo = 'Pendente: alterações na fila.\n'
+  static const textoFixo =
+      'Pendente: alterações na fila.\n'
       'Sincronizado: cópia atualizada.\n'
       'Falha: dados locais preservados.';
   static const botaoResolverConflito = 'Resolver conflito';
@@ -105,8 +102,10 @@ class _DialogoCopiaRemotaState extends ConsumerState<DialogoCopiaRemota> {
       if (widget.aoTentarAgora != null) {
         await widget.aoTentarAgora!();
       } else {
-        await ref.read(motorSyncProvider).executarEnvio();
+        await ref.read(cicloCopiaRemotaProvider)();
       }
+    } catch (_) {
+      // O estado da cópia exibe a falha e preserva a possibilidade de repetir.
     } finally {
       if (mounted) setState(() => _sincronizando = false);
     }
@@ -114,9 +113,7 @@ class _DialogoCopiaRemotaState extends ConsumerState<DialogoCopiaRemota> {
 
   @override
   Widget build(BuildContext context) {
-    final estado = widget.estadoOverride ??
-        ref.watch(estadoCopiaProvider).value ??
-        const CopiaDesligada();
+    final estado = widget.estadoOverride ?? ref.watch(estadoCopiaProvider).value ?? const CopiaDesligada();
     final (variante, textoMensagem) = mensagemCopiaRemota(estado);
     final temWifi = widget.temWifiOverride ?? _temWifi;
 
@@ -124,9 +121,7 @@ class _DialogoCopiaRemotaState extends ConsumerState<DialogoCopiaRemota> {
       titulo: DialogoCopiaRemota.titulo,
       subtitulo: subtituloCopiaRemota(estado, sincronizando: _sincronizando),
       texto: DialogoCopiaRemota.textoFixo,
-      campos: [
-        PaMensagem(estado: variante, texto: textoMensagem),
-      ],
+      campos: [PaMensagem(estado: variante, texto: textoMensagem)],
       botoes: [
         if (estado is CopiaComConflito)
           PaBotao.primario(

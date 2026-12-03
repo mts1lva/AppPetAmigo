@@ -29,16 +29,32 @@ class PaBotao extends StatelessWidget {
     required this.aoTocar,
     required this.variante,
     this.carregando = false,
+    this.rotuloCarregando = textoCarregando,
   });
 
-  const PaBotao.primario({super.key, required this.texto, required this.aoTocar, this.carregando = false})
-      : variante = PaBotaoVariante.primario;
+  const PaBotao.primario({
+    super.key,
+    required this.texto,
+    required this.aoTocar,
+    this.carregando = false,
+    this.rotuloCarregando = textoCarregando,
+  }) : variante = PaBotaoVariante.primario;
 
-  const PaBotao.secundario({super.key, required this.texto, required this.aoTocar, this.carregando = false})
-      : variante = PaBotaoVariante.secundario;
+  const PaBotao.secundario({
+    super.key,
+    required this.texto,
+    required this.aoTocar,
+    this.carregando = false,
+    this.rotuloCarregando = textoCarregando,
+  }) : variante = PaBotaoVariante.secundario;
 
-  const PaBotao.perigo({super.key, required this.texto, required this.aoTocar, this.carregando = false})
-      : variante = PaBotaoVariante.perigo;
+  const PaBotao.perigo({
+    super.key,
+    required this.texto,
+    required this.aoTocar,
+    this.carregando = false,
+    this.rotuloCarregando = textoCarregando,
+  }) : variante = PaBotaoVariante.perigo;
 
   static const textoCarregando = 'Salvando…';
 
@@ -46,6 +62,7 @@ class PaBotao extends StatelessWidget {
   final VoidCallback? aoTocar;
   final PaBotaoVariante variante;
   final bool carregando;
+  final String rotuloCarregando;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +72,7 @@ class PaBotao extends StatelessWidget {
       PaBotaoVariante.secundario => (PaCores.superficie, PaCores.borda, PaCores.texto),
       PaBotaoVariante.perigo => (PaCores.superficie, PaCores.erro, PaCores.texto),
     };
-    final rotulo = carregando ? textoCarregando : texto;
+    final rotulo = carregando ? rotuloCarregando : texto;
 
     return Semantics(
       container: true,

@@ -1,5 +1,13 @@
 # Entrega do P3 — atividades, lembretes e exportação
 
+## Atualização de 03/12/2026
+
+A entrega inicial abaixo é um registro histórico de 26/11. As dependências P2-1.1 e P2-2.3 já foram incorporadas à `dev`. O PDF para consulta foi implementado em P3-1.7, e as curvas reais da Evolução foram conectadas em P4-2.2. O botão **Compartilhar resumo** abre o período e o compartilhamento do PDF do pet selecionado. Também foi acrescentado o teste de envio/restauração de atividades e lembretes no Emulator Suite, incluindo reagendamento.
+
+O estado atual desses fluxos, da exclusão integral e da sincronização está em [conclusao-integracao.md](conclusao-integracao.md). Os bloqueios por dependências e a ausência de PDF descritos no registro histórico não representam mais o código atual. Os cenários manuais em aparelhos continuam sujeitos às evidências específicas de cada tarefa.
+
+## Registro da entrega inicial (26/11/2026)
+
 Branch: `p3/paulo-atividades-lembretes`, criada a partir de `origin/dev`.
 Responsável: paulofontes-cyber. Revisado em 26/11/2026.
 

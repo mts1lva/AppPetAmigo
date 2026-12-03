@@ -12,6 +12,8 @@ import '../features/pets/apresentacao/providers/pet_atual_provider.dart';
 import '../features/pets/apresentacao/telas/dialogo_dados_pet.dart';
 import '../features/pets/apresentacao/telas/tela_vamos_comecar.dart';
 import '../features/privacidade/apresentacao/providers/privacidade_providers.dart';
+import '../features/privacidade/apresentacao/telas/dialogo_confirmar_exclusao_remota.dart';
+import '../features/privacidade/data/repositorios/exclusao_integral_remota.dart';
 import 'tema/cores.dart';
 
 /// Rotas do app (`docs/specs/comum/navegacao.md`). Só existem as 4 abas e o
@@ -37,8 +39,12 @@ abstract final class Rotas {
 /// - sem pet → [Rotas.comecar];
 /// - com pet, saindo do 26 ou do carregamento → [Rotas.inicio].
 String? redirecionarPorPet(AsyncValue<String?> petAtual, String local) {
-  if (!petAtual.hasValue) return local == Rotas.carregando ? null : Rotas.carregando;
-  if (petAtual.value == null) return local == Rotas.comecar ? null : Rotas.comecar;
+  if (!petAtual.hasValue) {
+    return local == Rotas.carregando ? null : Rotas.carregando;
+  }
+  if (petAtual.value == null) {
+    return local == Rotas.comecar ? null : Rotas.comecar;
+  }
   if (local == Rotas.comecar || local == Rotas.carregando) return Rotas.inicio;
   return null;
 }
@@ -59,28 +65,22 @@ final roteadorProvider = Provider<GoRouter>((ref) {
         path: Rotas.carregando,
         builder: (context, state) => const ColoredBox(color: PaCores.fundo),
       ),
-      GoRoute(
-        path: Rotas.comecar,
-        builder: (context, state) => const _PaginaComecar(),
-      ),
+      GoRoute(path: Rotas.comecar, builder: (context, state) => const _PaginaComecar()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, abas) => EstruturaAbas(abas: abas),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: Rotas.inicio, builder: (context, state) => const TelaInicio()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Rotas.diario, builder: (context, state) => const TelaDiario()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Rotas.atividades,
-              builder: (context, state) => const TelaAtividades(),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Rotas.evolucao, builder: (context, state) => const TelaEvolucao()),
-          ]),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Rotas.inicio, builder: (context, state) => const TelaInicio())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Rotas.diario, builder: (context, state) => const TelaDiario())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Rotas.atividades, builder: (context, state) => const TelaAtividades())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Rotas.evolucao, builder: (context, state) => const TelaEvolucao())],
+          ),
         ],
       ),
     ],
@@ -102,6 +102,9 @@ class _PaginaComecar extends ConsumerWidget {
     return TelaVamosComecar(
       aoCadastrar: () => abrirDadosPet(context),
       mensagemRemocaoRemota: mensagem,
+      aoConfirmarRemocao: mensagem == mensagemRemocaoRemotaReautenticar
+          ? () => abrirConfirmacaoExclusaoRemota(context)
+          : null,
     );
   }
 }

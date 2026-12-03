@@ -1,9 +1,11 @@
-import 'package:flutter/foundation.dart';
+import 'dart:convert';
 
 import '../../../../core/banco/daos/config_dao.dart';
 import '../../../../core/banco/database.dart';
+import '../../../../core/sync/trava_sync.dart';
 import '../../../lembretes/domain/repositorios/agendador_notificacoes.dart';
 import '../../../pets/domain/repositorios/fotos_pet.dart';
+import 'limpeza_local_pendente.dart';
 
 /// Exclusão integral local (`dados-e-sync.md` → Exclusão integral; RF17; P5-1.2).
 ///
@@ -19,15 +21,18 @@ final class ExclusaoIntegralLocal {
     required this._banco,
     required this._fotos,
     required this._agendador,
-  });
+    TravaSync? trava,
+  }) : _trava = trava ?? TravaSync();
 
   final BancoLocal _banco;
   final ArmazenamentoFotos _fotos;
   final AgendadorNotificacoes _agendador;
+  final TravaSync _trava;
 
   /// Executa a exclusão integral local. Devolve `true` se ficou remoção remota
   /// pendente (a ser concluída no próximo Wi-Fi na P5-3.5).
-  Future<bool> executar() async {
+  Future<bool> executar() => _trava.executar(_executar);
+  Future<bool> _executar() async {
     final pets = await _banco.select(_banco.pets).get();
     final caminhosFotos = [
       for (final p in pets)
@@ -38,6 +43,18 @@ final class ExclusaoIntegralLocal {
 
     await _banco.transaction(() async {
       final copiaAtiva = await _banco.configDao.ler(ChavesConfig.copiaRemotaAtiva) == 'true';
+      final uid = await _banco.configDao.ler(ChavesConfig.uid);
+      final tinhaCopia =
+          copiaAtiva ||
+          (uid != null && uid.isNotEmpty) ||
+          await _banco.configDao.ler(ChavesConfig.exclusaoRemotaPendente) == 'true';
+      final anteriores = await _banco.configDao.ler(chaveFotosAExcluir);
+      final paraApagar = {
+        ...caminhosFotos,
+        if (anteriores != null) ...(jsonDecode(anteriores) as List).cast<String>(),
+      };
+      await _banco.configDao.gravar(chaveFotosAExcluir, jsonEncode(paraApagar.toList()));
+      await _banco.configDao.gravar(chaveCancelarLembretes, 'true');
 
       // Ordem respeitando chaves estrangeiras.
       await _banco.delete(_banco.referencias).go();
@@ -56,26 +73,14 @@ final class ExclusaoIntegralLocal {
       await _banco.configDao.gravar(ChavesConfig.sugestoesAdiadas, null);
       await _banco.configDao.gravar(ChavesConfig.ultimoPull, null);
 
-      if (copiaAtiva) {
+      if (tinhaCopia) {
         remotaPendente = true;
         await _banco.configDao.gravar(ChavesConfig.copiaRemotaAtiva, 'false');
         await _banco.configDao.gravar(ChavesConfig.exclusaoRemotaPendente, 'true');
       }
     });
 
-    try {
-      await _agendador.cancelarTodos();
-    } catch (erro) {
-      debugPrint('Cancelamento de lembretes pendente (${erro.runtimeType}).');
-    }
-
-    for (final caminho in caminhosFotos) {
-      try {
-        await _fotos.apagar(caminho);
-      } catch (erro) {
-        debugPrint('Remoção de foto local pendente (${erro.runtimeType}).');
-      }
-    }
+    await LimpezaLocalPendente(_banco, _fotos, _agendador).executar();
 
     return remotaPendente;
   }

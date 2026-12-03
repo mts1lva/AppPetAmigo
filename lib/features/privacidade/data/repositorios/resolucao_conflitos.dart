@@ -1,10 +1,11 @@
-import 'dart:convert';
-
 import 'package:drift/drift.dart';
 
 import '../../../../core/banco/database.dart';
 import '../../../../core/sync/fila_sync.dart';
 import '../../../../core/sync/registro_mapeadores.dart';
+import '../../../../core/sync/dados_conflito_sync.dart';
+import '../../../../core/sync/registros_locais_sync.dart';
+import '../../../../core/sync/remoto_sync.dart';
 
 /// Um conflito pendente pronto para exibição na tela 17 "Conferir versões".
 final class ConflitoPendente {
@@ -32,11 +33,8 @@ final class ConflitoPendente {
 /// Leitura e resolução de conflitos entre aparelhos (`dados-e-sync.md` →
 /// Conflito; tela 17; P5-3.4).
 final class ResolucaoConflitos {
-  ResolucaoConflitos({
-    required this._banco,
-    required this._mapeadores,
-    DateTime Function()? agora,
-  }) : _agora = agora ?? DateTime.now;
+  ResolucaoConflitos({required this._banco, required this._mapeadores, DateTime Function()? agora})
+    : _agora = agora ?? DateTime.now;
 
   final BancoLocal _banco;
   final RegistroMapeadoresSync _mapeadores;
@@ -48,17 +46,19 @@ final class ResolucaoConflitos {
     if (linhas.isEmpty) return null;
     final linha = linhas.single;
 
-    final jsonRemoto = jsonDecode(linha.dadosRemotos) as Map<String, dynamic>;
+    final jsonRemoto = decodificarConflito(linha.dadosRemotos);
     final versaoRemota = (jsonRemoto['versao'] as num?)?.toInt() ?? 1;
     final remotoExcluido = jsonRemoto['excluido'] == true;
-    final dadosRemotos = (jsonRemoto['dados'] as Map<String, dynamic>?)
-            ?.map((k, v) => MapEntry(k, v as Object?)) ??
+    final dadosRemotos =
+        (jsonRemoto['dados'] as Map<String, dynamic>?)?.map((k, v) => MapEntry(k, v as Object?)) ??
         const <String, Object?>{};
 
-    final localLinha = await _banco.customSelect(
-      'SELECT * FROM ${linha.tabela} WHERE id = ?',
-      variables: [Variable.withString(linha.registroId)],
-    ).getSingleOrNull();
+    final localLinha = await _banco
+        .customSelect(
+          'SELECT * FROM ${linha.tabela} WHERE id = ?',
+          variables: [Variable.withString(linha.registroId)],
+        )
+        .getSingleOrNull();
     final dadosLocais = localLinha == null
         ? const <String, Object?>{}
         : localLinha.data.map((k, v) => MapEntry(k, v as Object?));
@@ -90,7 +90,9 @@ final class ResolucaoConflitos {
           conflito.registroId,
         ],
       );
-      await _banco.into(_banco.itensFilaSync).insert(
+      await _banco
+          .into(_banco.itensFilaSync)
+          .insert(
             ItensFilaSyncCompanion.insert(
               tabela: conflito.tabela,
               registroId: conflito.registroId,
@@ -98,11 +100,9 @@ final class ResolucaoConflitos {
               criadoEm: agora,
             ),
           );
-      await (_banco.delete(_banco.conflitos)
-            ..where(
-              (c) => c.tabela.equals(conflito.tabela) & c.registroId.equals(conflito.registroId),
-            ))
-          .go();
+      await (_banco.delete(
+        _banco.conflitos,
+      )..where((c) => c.tabela.equals(conflito.tabela) & c.registroId.equals(conflito.registroId))).go();
     });
   }
 
@@ -110,6 +110,17 @@ final class ResolucaoConflitos {
   /// e dos conflitos.
   Future<void> usarVersaoDaCopia(ConflitoPendente conflito) async {
     await _banco.transaction(() async {
+      await RegistrosLocaisSync(_banco, mapeadores: _mapeadores).aplicar(
+        DocumentoRemoto(
+          colecao: conflito.tabela,
+          id: conflito.registroId,
+          dados: conflito.dadosRemotos,
+          versao: conflito.versaoRemota,
+          atualizadoEm: _agora(),
+          dispositivoId: '',
+          excluido: conflito.remotoExcluido,
+        ),
+      );
       await _banco.customStatement(
         'UPDATE ${conflito.tabela} '
         'SET versao = ?, versao_remota = ?, estado_sync = ?, excluido = ? '
@@ -122,16 +133,12 @@ final class ResolucaoConflitos {
           conflito.registroId,
         ],
       );
-      await (_banco.delete(_banco.itensFilaSync)
-            ..where(
-              (f) => f.tabela.equals(conflito.tabela) & f.registroId.equals(conflito.registroId),
-            ))
-          .go();
-      await (_banco.delete(_banco.conflitos)
-            ..where(
-              (c) => c.tabela.equals(conflito.tabela) & c.registroId.equals(conflito.registroId),
-            ))
-          .go();
+      await (_banco.delete(
+        _banco.itensFilaSync,
+      )..where((f) => f.tabela.equals(conflito.tabela) & f.registroId.equals(conflito.registroId))).go();
+      await (_banco.delete(
+        _banco.conflitos,
+      )..where((c) => c.tabela.equals(conflito.tabela) & c.registroId.equals(conflito.registroId))).go();
     });
   }
 

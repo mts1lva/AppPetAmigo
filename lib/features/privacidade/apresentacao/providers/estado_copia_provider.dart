@@ -6,18 +6,17 @@ import '../../../../core/banco/banco_provider.dart';
 import '../../../../core/banco/daos/config_dao.dart';
 import '../../../../core/banco/database.dart';
 import '../../../../core/relogio.dart';
+import '../../../../core/sync/sincronizacao_continua.dart' show chaveFalhaCopiaRemota;
 import '../../domain/entidades/estado_copia.dart';
 
 /// Calcula o [EstadoCopia] a partir do estado atual do banco local (P5-3.3).
-Future<EstadoCopia> calcularEstadoCopia(
-  BancoLocal banco, {
-  required DateTime Function() agora,
-}) async {
+Future<EstadoCopia> calcularEstadoCopia(BancoLocal banco, {required DateTime Function() agora}) async {
   final ativa = await banco.configDao.ler(ChavesConfig.copiaRemotaAtiva) == 'true';
   if (!ativa) return const CopiaDesligada();
 
   final conflitos = await banco.select(banco.conflitos).get();
   if (conflitos.isNotEmpty) return CopiaComConflito(conflitos.length);
+  if (await banco.configDao.ler(chaveFalhaCopiaRemota) == 'true') return const CopiaComFalha();
 
   final fila = await banco.select(banco.itensFilaSync).get();
   if (fila.any((i) => i.tentativas > 0)) return const CopiaComFalha();
@@ -47,7 +46,7 @@ final estadoCopiaProvider = StreamProvider<EstadoCopia>((ref) {
     }
   }
 
-  final subConfig = banco.configDao.observar(ChavesConfig.copiaRemotaAtiva).listen((_) => emitir());
+  final subConfig = banco.select(banco.config).watch().listen((_) => emitir());
   final subFila = banco.select(banco.itensFilaSync).watch().listen((_) => emitir());
   final subConflitos = banco.select(banco.conflitos).watch().listen((_) => emitir());
   emitir();
