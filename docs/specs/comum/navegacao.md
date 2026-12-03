@@ -19,7 +19,7 @@ Exceção: sem pet cadastrado, a rota inicial mostra o estado vazio **26 "Vamos 
 
 ```
 INÍCIO (01)
-├─ Toque no cabeçalho do pet (foto/nome) ─► N1 Seus pets                                    [U2-10]
+├─ Cabeçalho do pet ou Trocar ou cadastrar pet ─► N1 Seus pets                              [U2-10]
 │                                     ├─ toque num pet ─► vira o pet atual; fecha
 │                                     └─ Cadastrar outro pet ─► 05 Dados do pet (cadastro)
 ├─ Editar pet ─────────────────────► 05 Dados do pet ── Adicionar ou trocar foto ─► seletor nativo

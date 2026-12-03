@@ -2,6 +2,16 @@
 
 Comparação lado a lado de `test/goldens/arquivos/*.png` com `docs/design/telas/*.png` (os dois com 780 px de largura, 390 dp a 2x), como pede `design-system.md` → Verificação visual. Cada pacote acrescenta as suas telas aqui.
 
+## Cadastro, troca de pets e explicação da meta (03/12/2026)
+
+Revisão de usabilidade solicitada após avaliação do app. Mesmos tokens, componentes, fórmula M1 e navegação em diálogos.
+
+- `01-inicio.png` e `01-inicio-fonte-200.png`: botão secundário **Trocar ou cadastrar pet** abaixo do cabeçalho, inclusive com um único pet. Os cards seguintes descem para acomodar a ação.
+- `n1-seus-pets.png`: instrução de toque, pet atual com fundo verde suave e ação **Cadastrar outro pet**. Não há necessidade de excluir um pet para cadastrar ou selecionar outro.
+- `18-como-meta.png`: resultado diário em destaque; peso e cálculo em duas etapas; equivalência em alimento em seção própria; aviso em legenda e um único botão de retorno. Substitui o parágrafo contínuo e os dois botões com o mesmo efeito do protótipo.
+
+As três telas foram inspecionadas visualmente em 390 × 844 dp. Os testes de fonte em 200% também verificam acesso ao gerenciamento com um pet e rolagem até o botão de retorno da explicação.
+
 ## 01 Início (P1-1.8, 24/11/2026)
 
 Dados: Luna com foto, 5,4 kg, 30/09/2026 às 09:00, 108 kcal de ração e 12 de petiscos, Ração habitual (360 kcal/100 g).

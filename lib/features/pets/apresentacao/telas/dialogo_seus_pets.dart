@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../app/tema/tipografia.dart';
 import '../../../../core/ui/ui.dart';
 import '../../domain/descricao_pet.dart';
 import '../providers/pet_atual_provider.dart';
@@ -27,18 +28,24 @@ class DialogoSeusPets extends ConsumerWidget {
       titulo: 'Seus pets',
       subtitulo: 'Cada pet tem histórico, metas e lembretes próprios.',
       campos: [
+        const Text('Toque em um pet para alternar.', style: PaTexto.legenda),
         if (pets.isNotEmpty)
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final pet in pets)
-                PaHistorico(
-                  texto: '${pet.nome} • ${linhaEspecieIdade(pet, hoje)}${pet.id == atualId ? ' • atual' : ''}',
-                  aoTocar: () async {
-                    final navegador = Navigator.of(context);
-                    await ref.read(trocarPetAtualProvider)(pet.id);
-                    navegador.pop();
-                  },
+                PaCard(
+                  variante: pet.id == atualId ? PaCardVariante.destaque : PaCardVariante.padrao,
+                  filhos: [
+                    PaHistorico(
+                      texto:
+                          '${pet.nome} • ${linhaEspecieIdade(pet, hoje)}${pet.id == atualId ? ' • atual' : ''}',
+                      aoTocar: () async {
+                        await ref.read(trocarPetAtualProvider)(pet.id);
+                        if (context.mounted) Navigator.of(context).pop();
+                      },
+                    ),
+                  ],
                 ),
             ],
           ),
