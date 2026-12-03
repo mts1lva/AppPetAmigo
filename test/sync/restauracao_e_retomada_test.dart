@@ -119,8 +119,9 @@ void main() {
       final apareceu = Completer<void>();
       final assinatura = banco.select(banco.pets).watch().listen((pets) {
         nomes.add(pets.map((p) => p.nome).toList());
-        if (pets.any((p) => p.nome == 'Luna') && !apareceu.isCompleted)
+        if (pets.any((p) => p.nome == 'Luna') && !apareceu.isCompleted) {
           apareceu.complete();
+        }
       });
       addTearDown(assinatura.cancel);
       await Future<void>.delayed(Duration.zero);
