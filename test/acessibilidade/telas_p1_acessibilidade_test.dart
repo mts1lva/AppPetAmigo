@@ -47,6 +47,7 @@ Future<void> montarApp(WidgetTester tester, PetsFalsos pets, {double escala = 2}
           ),
         ),
         sugestoesAdiadasRepositorioProvider.overrideWithValue(AdiadasFalsas()),
+        ...overridesPrivacidadeFalsa,
       ],
       child: const PetAmigoApp(),
     ),

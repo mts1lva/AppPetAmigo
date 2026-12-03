@@ -21,9 +21,10 @@ enum PaMensagemEstado {
 /// visualmente idênticas, como no protótipo (P-11): o significado vem do
 /// texto, nunca da cor (RNF02).
 class PaMensagem extends StatelessWidget {
-  const PaMensagem({super.key, required this.estado});
+  const PaMensagem({super.key, required this.estado, this.texto});
 
   final PaMensagemEstado estado;
+  final String? texto;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +41,7 @@ class PaMensagem extends StatelessWidget {
           borderRadius: BorderRadius.circular(PaEspaco.raio),
           border: Border.all(color: PaCores.borda, width: PaEspaco.bordaLargura),
         ),
-        child: Text(estado.texto, style: PaTexto.corpo),
+        child: Text(texto ?? estado.texto, style: PaTexto.corpo),
       ),
     );
   }

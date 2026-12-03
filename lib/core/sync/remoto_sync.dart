@@ -2,7 +2,7 @@
 /// sincronização).
 ///
 /// Na P5-1.4 o motor usa [FakeRemoto] em memória; na P5-3.1 entra o
-/// `FirebaseRemoto` real sobre `cloud_firestore` sem mudar o motor.
+/// [FirebaseRemoto] real sobre `cloud_firestore` sem mudar o motor.
 library;
 
 /// Documento lido da cópia remota (`usuarios/{uid}/{colecao}/{id}`).
@@ -55,7 +55,7 @@ final class EscritaLote {
   final bool excluido;
 }
 
-/// Abstração da camada remota usada pelo [MotorSync].
+/// Abstração da camada remota usada pelo [MotorSync] e pela exclusão remota.
 abstract interface class RemotoSync {
   /// Liga a rede do cliente remoto no início de um ciclo no Wi-Fi.
   Future<void> ligarRede();
@@ -72,4 +72,19 @@ abstract interface class RemotoSync {
 
   /// Grava todas as [escritas] num único lote atômico (máximo de 500).
   Future<void> enviarLote(String uid, List<EscritaLote> escritas);
+
+  /// Grava um documento individual fora do `WriteBatch` (ex.: `fotos/{petId}`).
+  Future<void> enviarDocumentoUnico(String uid, EscritaLote escrita);
+
+  /// Busca documentos alterados após [desde], ou todos se [desde] for nulo
+  /// (restauração completa).
+  Future<List<DocumentoRemoto>> buscarAlterados(
+    String uid,
+    String colecao, {
+    DateTime? desde,
+  });
+
+  /// Apaga todos os documentos das [colecoes] de `usuarios/{uid}` em lotes de
+  /// até 500 operações (exclusão integral remota, RF17).
+  Future<void> apagarTodosOsDados(String uid, List<String> colecoes);
 }

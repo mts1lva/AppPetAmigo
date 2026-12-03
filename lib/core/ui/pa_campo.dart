@@ -36,6 +36,7 @@ class PaCampo extends StatefulWidget {
     this.acaoTeclado = TextInputAction.next,
     this.maxCaracteres,
     this.dica,
+    this.ocultarTexto = false,
   });
 
   const PaCampo.numero({
@@ -49,7 +50,8 @@ class PaCampo extends StatefulWidget {
     this.acaoTeclado = TextInputAction.next,
     this.maxCaracteres,
     this.dica,
-  }) : tipo = PaCampoTipo.numero;
+  })  : tipo = PaCampoTipo.numero,
+        ocultarTexto = false;
 
   final String rotulo;
   final TextEditingController controller;
@@ -66,6 +68,9 @@ class PaCampo extends StatefulWidget {
   /// Texto mostrado no lugar do valor enquanto o campo está vazio, ex.:
   /// `Não informado` (Objetivo da tela 12). Some ao digitar.
   final String? dica;
+
+  /// Oculta os caracteres digitados (campo de senha na tela 15).
+  final bool ocultarTexto;
 
   @override
   State<PaCampo> createState() => _PaCampoState();
@@ -113,7 +118,8 @@ class _PaCampoState extends State<PaCampo> {
                     focusNode: _foco,
                     style: PaTexto.corpo,
                     cursorColor: PaCores.verde,
-                    maxLines: null,
+                    obscureText: widget.ocultarTexto,
+                    maxLines: widget.ocultarTexto ? 1 : null,
                     keyboardType: numero
                         ? const TextInputType.numberWithOptions(decimal: true)
                         : TextInputType.text,
