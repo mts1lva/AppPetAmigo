@@ -6,6 +6,7 @@ import '../../../../core/resultado.dart';
 import '../../../../core/ui/ui.dart';
 import '../../../pets/apresentacao/providers/pet_atual_provider.dart';
 import '../../../pets/apresentacao/providers/pets_providers.dart';
+import '../../../relatorio/apresentacao/telas/dialogo_compartilhar_resumo.dart';
 import '../../domain/entidades/pesagem.dart';
 import '../../domain/grafico_dados.dart';
 import '../../domain/modelos_do_pet.dart';
@@ -62,9 +63,9 @@ class _TelaEvolucaoState extends ConsumerState<TelaEvolucao> {
           filhos: [
             switch (grafico) {
               Disponivel(:final valor) => GraficoEvolucao(
-                  dados: valor,
-                  textoAlternativo: textoAlternativoGrafico(valor, previsao: modelos.previsao.texto),
-                ),
+                dados: valor,
+                textoAlternativo: textoAlternativoGrafico(valor, previsao: modelos.previsao.texto),
+              ),
               _ => GraficoVazio(nomePet: pet.nome, aoRegistrarPeso: registrarPeso),
             },
           ],
@@ -113,11 +114,15 @@ class _TelaEvolucaoState extends ConsumerState<TelaEvolucao> {
             ),
           ],
         ),
-        const PaCard(
+        PaCard(
           titulo: TextosEvolucao.tituloResumo,
           texto: TextosEvolucao.textoResumo,
-          // TODO(P4-2.2): abrir a tela 13 do P3 (P3-1.7) quando ela existir.
-          filhos: [PaBotao.secundario(texto: 'Compartilhar resumo', aoTocar: null)],
+          filhos: [
+            PaBotao.secundario(
+              texto: 'Compartilhar resumo',
+              aoTocar: () => abrirCompartilharResumo(context, petId: petId),
+            ),
+          ],
         ),
       ],
     );
