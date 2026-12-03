@@ -43,7 +43,7 @@ Layout de tela principal (`design-system.md`). Os números entre parênteses sã
 | 7 | Card "Seu controle" | Cópia desligada: `Dados salvos neste aparelho.` Ligada: `Cópia remota: {pendente/sincronizado/falha}` (provider do P5). Botão `secundario` **Privacidade e cópia remota** → 14 (diálogo do P5) |
 | 8 | Navegação | Início ativo |
 
-Tocar no cabeçalho do pet (item 3) abre **N1 Seus pets**. Com 2 ou mais pets, aparece abaixo do nome, em `legenda`, o texto `Trocar de pet` (dica visual de que o cabeçalho é tocável).
+Tocar no cabeçalho do pet (item 3) abre **N1 Seus pets**. Com 2 ou mais pets, aparece abaixo do nome, em `legenda`, o texto `Trocar de pet` (dica visual de que o cabeçalho é tocável). Desde o primeiro cadastro, há também um botão secundário **Trocar ou cadastrar pet** logo abaixo do cabeçalho, abrindo o mesmo diálogo.
 
 Peso no card 4: última pesagem (`ultimaPesagemProvider`, do P4). Sem pesagem: `peso não informado`.
 
@@ -70,15 +70,14 @@ Botões: `primario` **Adicionar ou trocar foto**, `primario` **Salvar pet**, `pe
 
 ### 18 — Como a meta é calculada (`18-referencia-indisponivel.png`, layout reaproveitado)
 
-A Unidade II **ativa o cálculo** (U2-01). O diálogo mantém o layout do PNG, com textos novos:
+A Unidade II **ativa o cálculo** (U2-01). Revisão de usabilidade de 03/12/2026: mantém os componentes, cores e tipografia do app e organiza a explicação em blocos:
 - Título `Como a meta é calculada`. Subtítulo `Fórmula veterinária (NRC).`
-- Texto, com os números do pet atual:
-  `RER = 70 × peso^0,75 = 70 × 5,4^0,75 = 248 kcal` /
-  `Fator 1,6 (castrada) → meta de 397 kcal por dia` /
-  `Com Ração habitual (360 kcal/100 g): ≈ 110 g por dia.` /
-  `Estimativa educativa. Não substitui a avaliação do veterinário.`
+- Card em destaque **Meta diária de {nome}**, com o resultado em kcal por dia.
+- Bloco **Como chegamos ao valor**: peso da última pesagem; etapa **1. Energia em repouso (RER)** com a substituição numérica; etapa **2. Ajuste ao perfil**, com o fator, seu motivo e o resultado de RER × fator. Os cálculos continuam os de M1.
+- Bloco **Equivalência em alimento**, apenas quando há alimento de atalho e densidade válida: gramas aproximadas por dia, nome do alimento e densidade do rótulo.
+- Aviso em legenda: `Estimativa educativa. Não substitui a avaliação do veterinário.`
 - Sem pesagem: `Registre uma pesagem para calcular a meta.`
-- Botões `primario` **Voltar ao perfil** (fecha) e `secundario` **Voltar** (fecha).
+- Um único botão `primario` **Voltar ao perfil** (fecha); evita duas ações com o mesmo efeito.
 - Por trás: caso de uso `CalcularMetaDiaria` em `features/nutricao/domain/` (M1), usado também pelo P2 (diário) e pelo P4 (projeção).
 
 ### 26 — Vamos começar? (`26-vamos-comecar.png`)
@@ -109,7 +108,7 @@ Na Fase 0, o P1 cria o esqueleto de pastas de `arquitetura.md` → Clean Archite
 ### N1 — Seus pets (diálogo novo)
 
 - Título `Seus pets`. Subtítulo `Cada pet tem histórico, metas e lembretes próprios.`
-- Uma `PaHistorico` por pet: `{nome} • {Espécie} • {idade}`; o atual termina com ` • atual`. Toque → vira o pet atual e fecha.
+- Instrução `Toque em um pet para alternar.` Uma `PaHistorico` por pet: `{nome} • {Espécie} • {idade}`; o atual termina com ` • atual` e fica em um card de destaque. Toque → vira o pet atual e fecha.
 - Botões: `primario` **Cadastrar outro pet** → 05 em modo cadastro; `secundario` **Voltar**.
 
 ### Meta diária — M1 (U2-01) e teste oficial T1

@@ -23,6 +23,7 @@ import 'package:petamigo/features/evolucao/domain/entidades/pesagem.dart';
 import 'package:petamigo/features/inicio/apresentacao/providers/sugestoes_provider.dart';
 import 'package:petamigo/features/lembretes/apresentacao/providers/lembretes_provider.dart';
 import 'package:petamigo/features/lembretes/domain/entidades/lembrete.dart';
+import 'package:petamigo/features/pets/apresentacao/telas/dialogo_seus_pets.dart';
 
 import '../apoio/diario_falso.dart';
 import '../apoio/golden.dart';
@@ -39,33 +40,49 @@ Future<void> montarLuna(WidgetTester tester) async {
   prepararTelaGolden(tester);
   await carregarFotoNoCache(tester);
   final pets = PetsFalsos(iniciais: [(luna().copyWith(fotoArquivo: () => _foto), 5.4)]);
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      ...pets.overrides,
-      ...DiarioFalsos().overrides,
-      agoraProvider.overrideWithValue(() => DateTime(2026, 9, 30, 9)),
-      ultimaPesagemProvider.overrideWith(
-        (ref, petId) => Stream.value(Pesagem(id: 'pes1', petId: petId, pesoKg: 5.4, dataHora: DateTime(2026, 9, 1))),
-      ),
-      resumoDiaProvider.overrideWith(
-        (ref, args) => Stream.value(ResumoDia(dia: args.$2, racaoKcal: 108, extrasKcal: 12, registros: 3)),
-      ),
-      alimentoAtalhoProvider.overrideWith(
-        (ref, petId) => Stream.value(
-          Alimento(id: 'a1', petId: petId, nome: 'Ração habitual', densidadeKcalPor100g: 360, porcaoPadraoG: 37),
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        ...pets.overrides,
+        ...DiarioFalsos().overrides,
+        agoraProvider.overrideWithValue(() => DateTime(2026, 9, 30, 9)),
+        ultimaPesagemProvider.overrideWith(
+          (ref, petId) =>
+              Stream.value(Pesagem(id: 'pes1', petId: petId, pesoKg: 5.4, dataHora: DateTime(2026, 9, 1))),
         ),
-      ),
-      lembretesProvider.overrideWith(
-        (ref, petId) => Stream.value([
-          for (final (i, minutos) in [480, 840, 1200].indexed)
-            Lembrete(id: 'l$i', petId: petId, horaMinutos: minutos, tipo: TipoLembrete.refeicao, ativo: true, notificacaoId: i),
-        ]),
-      ),
-      sugestoesAdiadasRepositorioProvider.overrideWithValue(AdiadasFalsas()),
-      ...overridesPrivacidadeFalsa,
-    ],
-    child: const PetAmigoApp(),
-  ));
+        resumoDiaProvider.overrideWith(
+          (ref, args) => Stream.value(ResumoDia(dia: args.$2, racaoKcal: 108, extrasKcal: 12, registros: 3)),
+        ),
+        alimentoAtalhoProvider.overrideWith(
+          (ref, petId) => Stream.value(
+            Alimento(
+              id: 'a1',
+              petId: petId,
+              nome: 'Ração habitual',
+              densidadeKcalPor100g: 360,
+              porcaoPadraoG: 37,
+            ),
+          ),
+        ),
+        lembretesProvider.overrideWith(
+          (ref, petId) => Stream.value([
+            for (final (i, minutos) in [480, 840, 1200].indexed)
+              Lembrete(
+                id: 'l$i',
+                petId: petId,
+                horaMinutos: minutos,
+                tipo: TipoLembrete.refeicao,
+                ativo: true,
+                notificacaoId: i,
+              ),
+          ]),
+        ),
+        sugestoesAdiadasRepositorioProvider.overrideWithValue(AdiadasFalsas()),
+        ...overridesPrivacidadeFalsa,
+      ],
+      child: const PetAmigoApp(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -78,19 +95,38 @@ Future<void> carregarFotoNoCache(WidgetTester tester) async {
     final pronta = Completer<void>();
     final fluxo = imagem.resolve(ImageConfiguration.empty);
     late final ImageStreamListener ouvinte;
-    ouvinte = ImageStreamListener(
-      (_, _) {
-        fluxo.removeListener(ouvinte);
-        pronta.complete();
-      },
-      onError: (erro, pilha) => pronta.completeError(erro, pilha),
-    );
+    ouvinte = ImageStreamListener((_, _) {
+      fluxo.removeListener(ouvinte);
+      pronta.complete();
+    }, onError: (erro, pilha) => pronta.completeError(erro, pilha));
     fluxo.addListener(ouvinte);
     await pronta.future;
   });
 }
 
 void main() {
+  testWidgets('18 Meta diária organizada em blocos', (tester) async {
+    await montarLuna(tester);
+    final botao = find.widgetWithText(PaBotao, 'Entender a referência');
+    await tester.ensureVisible(botao);
+    await tester.pumpAndSettle();
+    await tester.tap(botao);
+    await tester.pumpAndSettle();
+
+    expect(find.text('≈ 110 g por dia de Ração habitual.'), findsOneWidget);
+    expect(find.text('Rótulo: 360 kcal/100 g.'), findsOneWidget);
+    await expectLater(telaInteira, matchesGoldenFile('arquivos/18-como-meta.png'));
+  });
+
+  testWidgets('N1 Seus pets acessível após o primeiro cadastro', (tester) async {
+    await montarLuna(tester);
+    await tester.tap(find.widgetWithText(PaBotao, 'Trocar ou cadastrar pet'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DialogoSeusPets), findsOneWidget);
+    await expectLater(telaInteira, matchesGoldenFile('arquivos/n1-seus-pets.png'));
+  });
+
   testWidgets('01 Início (compare com docs/design/telas/01-inicio.png)', (tester) async {
     await montarLuna(tester);
 

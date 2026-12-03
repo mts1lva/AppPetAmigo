@@ -34,28 +34,34 @@ Future<void> montarApp(WidgetTester tester, PetsFalsos pets, {double escala = 2}
   tester.platformDispatcher.textScaleFactorTestValue = escala;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-  await tester.pumpWidget(ProviderScope(
-    overrides: [
-      ...pets.overrides,
-      lembretesProvider.overrideWith((ref, petId) => Stream.value([])),
-      ...DiarioFalsos().overrides,
-      agoraProvider.overrideWithValue(() => DateTime(2026, 9, 30, 9)),
-      ultimaPesagemProvider.overrideWith(
-        (ref, petId) => Stream.value(Pesagem(id: 'pes-$petId', petId: petId, pesoKg: 5.4, dataHora: DateTime(2026, 9, 1))),
-      ),
-      sugestoesAdiadasRepositorioProvider.overrideWithValue(AdiadasFalsas()),
-      ...overridesPrivacidadeFalsa,
-    ],
-    child: const PetAmigoApp(),
-  ));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        ...pets.overrides,
+        lembretesProvider.overrideWith((ref, petId) => Stream.value([])),
+        ...DiarioFalsos().overrides,
+        agoraProvider.overrideWithValue(() => DateTime(2026, 9, 30, 9)),
+        ultimaPesagemProvider.overrideWith(
+          (ref, petId) => Stream.value(
+            Pesagem(id: 'pes-$petId', petId: petId, pesoKg: 5.4, dataHora: DateTime(2026, 9, 1)),
+          ),
+        ),
+        sugestoesAdiadasRepositorioProvider.overrideWithValue(AdiadasFalsas()),
+        ...overridesPrivacidadeFalsa,
+      ],
+      child: const PetAmigoApp(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
 /// Luna (atual) e Thor: com 2 pets aparecem "Trocar de pet" e "Excluir este pet".
-PetsFalsos doisPets() => PetsFalsos(iniciais: [
-      (luna(id: 'p2', nome: 'Thor').copyWith(especie: Especie.cao, sexo: Sexo.macho), 12),
-      (luna(), 5.4),
-    ]);
+PetsFalsos doisPets() => PetsFalsos(
+  iniciais: [
+    (luna(id: 'p2', nome: 'Thor').copyWith(especie: Especie.cao, sexo: Sexo.macho), 12),
+    (luna(), 5.4),
+  ],
+);
 
 Future<void> tocar(WidgetTester tester, Finder alvo) async {
   await tester.ensureVisible(alvo);
@@ -78,7 +84,9 @@ void main() {
       expect(tester.takeException(), isNull);
 
       for (final item in ['Início', 'Diário', 'Atividades', 'Evolução']) {
-        final altura = tester.getSize(find.ancestor(of: find.text(item), matching: find.byType(ConstrainedBox)).first).height;
+        final altura = tester
+            .getSize(find.ancestor(of: find.text(item), matching: find.byType(ConstrainedBox)).first)
+            .height;
         expect(altura, greaterThan(56), reason: '$item: com 200%, o item cresce em vez de cortar');
       }
     });
@@ -99,12 +107,22 @@ void main() {
       await tocar(tester, find.widgetWithText(PaBotao, 'Entender a referência'));
       expect(find.byType(DialogoComoMeta), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tocar(tester, find.widgetWithText(PaBotao, 'Voltar ao perfil'));
+      expect(find.byType(DialogoComoMeta), findsNothing);
     });
 
     testWidgets('N1 Seus pets', (tester) async {
       await montarApp(tester, doisPets());
       await tocar(tester, find.text('Trocar de pet'));
       expect(find.byType(DialogoSeusPets), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('gerenciar e iniciar outro cadastro com apenas um pet', (tester) async {
+      await montarApp(tester, PetsFalsos(iniciais: [(luna(), 5.4)]));
+      await tocar(tester, find.widgetWithText(PaBotao, 'Trocar ou cadastrar pet'));
+      await tocar(tester, find.widgetWithText(PaBotao, 'Cadastrar outro pet'));
+      expect(find.byType(DialogoDadosPet), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
@@ -122,7 +140,12 @@ void main() {
       final semantica = tester.ensureSemantics();
       await montarApp(tester, doisPets(), escala: 1);
 
-      for (final (item, selecionado) in [('Início', true), ('Diário', false), ('Atividades', false), ('Evolução', false)]) {
+      for (final (item, selecionado) in [
+        ('Início', true),
+        ('Diário', false),
+        ('Atividades', false),
+        ('Evolução', false),
+      ]) {
         expect(
           tester.getSemantics(find.bySemanticsLabel(item)),
           isSemantics(label: item, isButton: true, hasSelectedState: true, isSelected: selecionado),
@@ -137,7 +160,15 @@ void main() {
       await montarApp(tester, doisPets(), escala: 1);
       await tocar(tester, find.widgetWithText(PaBotao, 'Editar pet'));
 
-      for (final rotulo in ['Nome', 'Espécie', 'Sexo', 'Idade', 'Castração', 'Atividade', 'Peso inicial (kg)']) {
+      for (final rotulo in [
+        'Nome',
+        'Espécie',
+        'Sexo',
+        'Idade',
+        'Castração',
+        'Atividade',
+        'Peso inicial (kg)',
+      ]) {
         expect(find.bySemanticsLabel(rotulo), findsOneWidget, reason: rotulo);
       }
       semantica.dispose();
