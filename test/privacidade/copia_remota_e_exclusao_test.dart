@@ -128,7 +128,7 @@ void main() {
       expect(await banco.select(banco.itensFilaSync).get(), isEmpty);
     });
 
-    test('com exclusaoRemotaPendente = true e banco vazio, ativar não restaura nem reagenda', () async {
+    test('não troca a conta enquanto há exclusão remota pendente', () async {
       var reagendou = 0;
       final servicoComReagendar = ServicoCopiaRemota(
         banco: banco,
@@ -143,8 +143,9 @@ void main() {
 
       final res = await servicoComReagendar.ativar(email: 'tutor@pet.com', senha: 'segredo');
 
-      expect(res, ResultadoAtivacaoCopia.ativada);
+      expect(res, ResultadoAtivacaoCopia.erro);
       expect(reagendou, 0);
+      expect(auth.uidAtual, isNull);
     });
 
     test('desativar limpa a fila, volta registros para local e preserva dados', () async {

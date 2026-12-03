@@ -39,9 +39,7 @@ final class ExclusaoIntegralRemota {
 
     final uid = await _banco.configDao.ler(ChavesConfig.uid) ?? _auth.uidAtual;
     if (uid == null || uid.isEmpty) {
-      await _banco.configDao.gravar(ChavesConfig.exclusaoRemotaPendente, 'false');
-      await _banco.configDao.gravar(chaveExclusaoRemotaConcluida, 'true');
-      return true;
+      return false;
     }
 
     if (!await _wifi.estaNoWifi()) return false;

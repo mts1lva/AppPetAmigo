@@ -4,6 +4,8 @@ Especificação para implementar o PetAmigo em **Flutter + Dart**, com **Clean A
 
 ## Como ler
 
+Estado da integração de PDF, exclusão integral e cópia remota em 03/12/2026: [conclusao-integracao.md](conclusao-integracao.md).
+
 1. Todo mundo lê `unidade-2.md` e a pasta `comum/` antes de começar. Elas definem o que o professor exige e o que é compartilhado entre os pacotes: arquitetura, design system, navegação, dados, regras e modelos matemáticos.
 2. Cada integrante assume **um pacote** em `pacotes/` e implementa só o que está nele, respeitando os contratos de `comum/`, **na sua etapa do `plano-de-execucao.md`** e na ordem das dependências (`dependencias.yaml`).
 3. Antes de entregar, cada um confere os critérios de aceite do próprio pacote e guarda as evidências pedidas.

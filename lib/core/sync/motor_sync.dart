@@ -1,11 +1,11 @@
-import 'dart:convert';
-
 import 'package:drift/drift.dart';
 
 import '../banco/daos/config_dao.dart';
 import '../banco/database.dart';
 import 'fila_sync.dart';
+import 'dados_conflito_sync.dart';
 import 'remoto_sync.dart';
+import 'registros_locais_sync.dart';
 import 'wifi.dart';
 
 /// Limite máximo de operações num único `WriteBatch` do Firestore.
@@ -54,8 +54,8 @@ final class MotorSync {
     required this._wifi,
     this.tamanhoLote = tamanhoPadraoLote,
     DateTime Function()? agora,
-  })  : assert(tamanhoLote > 0 && tamanhoLote <= limiteWriteBatch),
-        _agora = agora ?? DateTime.now;
+  }) : assert(tamanhoLote > 0 && tamanhoLote <= limiteWriteBatch),
+       _agora = agora ?? DateTime.now;
 
   final BancoLocal _banco;
   final RemotoSync _remoto;
@@ -75,17 +75,6 @@ final class MotorSync {
     ColecoesSync.referencias,
   };
 
-  /// Colunas de controle locais que não vão no mapa de domínio do documento.
-  static const _colunasControle = {
-    'id',
-    'criado_em',
-    'atualizado_em',
-    'versao',
-    'versao_remota',
-    'estado_sync',
-    'excluido',
-  };
-
   /// Executa ciclos de envio enquanto houver itens na fila e Wi-Fi ativo.
   Future<ResultadoCicloSync> executarEnvio() async {
     final ativa = await _banco.configDao.ler(ChavesConfig.copiaRemotaAtiva) == 'true';
@@ -98,8 +87,7 @@ final class MotorSync {
       return const ResultadoCicloSync(ignoradoSemWifi: true);
     }
 
-    final dispositivoId =
-        await _banco.configDao.ler(ChavesConfig.dispositivoId) ?? 'aparelho-local';
+    final dispositivoId = await _banco.configDao.ler(ChavesConfig.dispositivoId) ?? 'aparelho-local';
 
     var lotesEnviados = 0;
     var itensSincronizados = 0;
@@ -109,10 +97,11 @@ final class MotorSync {
     await _remoto.ligarRede();
     try {
       while (await _wifi.estaNoWifi()) {
-        final brutos = await (_banco.select(_banco.itensFilaSync)
-              ..orderBy([(f) => OrderingTerm.asc(f.id)])
-              ..limit(tamanhoLote))
-            .get();
+        final brutos =
+            await (_banco.select(_banco.itensFilaSync)
+                  ..orderBy([(f) => OrderingTerm.asc(f.id)])
+                  ..limit(tamanhoLote))
+                .get();
         if (brutos.isEmpty) break;
 
         // 1. LOTE: deduplica itens repetidos do mesmo (tabela, registroId),
@@ -214,7 +203,8 @@ final class MotorSync {
             continue;
           }
 
-          final mesmoDispositivoSemConfirmacao = remoto.dispositivoId == dispositivoId &&
+          final mesmoDispositivoSemConfirmacao =
+              remoto.dispositivoId == dispositivoId &&
               ((local.versaoRemota != null && remoto.versao == local.versaoRemota! + 1) ||
                   (local.versaoRemota == null && remoto.versao == local.versao));
 
@@ -257,9 +247,7 @@ final class MotorSync {
         }
 
         // Aplica exclusões remotas, registra conflitos e limpa itens órfãos.
-        if (paraAplicarExclusaoRemota.isNotEmpty ||
-            paraConflito.isNotEmpty ||
-            paraDescartar.isNotEmpty) {
+        if (paraAplicarExclusaoRemota.isNotEmpty || paraConflito.isNotEmpty || paraDescartar.isNotEmpty) {
           final agora = _agora();
           await _banco.transaction(() async {
             for (final (grupo, remoto) in paraAplicarExclusaoRemota) {
@@ -272,18 +260,20 @@ final class MotorSync {
               await _removerIdsFila(grupo.idsFila);
             }
             for (final (grupo, remoto) in paraConflito) {
-              await _banco.into(_banco.conflitos).insertOnConflictUpdate(
+              await _banco
+                  .into(_banco.conflitos)
+                  .insertOnConflictUpdate(
                     ConflitosCompanion.insert(
                       tabela: grupo.tabela,
                       registroId: grupo.registroId,
-                      dadosRemotos: jsonEncode(remoto.paraJson()),
+                      dadosRemotos: codificarConflito(remoto),
                       detectadoEm: agora,
                     ),
                   );
-              await _banco.customStatement(
-                'UPDATE ${grupo.tabela} SET estado_sync = ? WHERE id = ?',
-                [EstadoSync.conflito.name, grupo.registroId],
-              );
+              await _banco.customStatement('UPDATE ${grupo.tabela} SET estado_sync = ? WHERE id = ?', [
+                EstadoSync.conflito.name,
+                grupo.registroId,
+              ]);
               await _removerIdsFila(grupo.idsFila);
             }
             for (final grupo in paraDescartar) {
@@ -298,19 +288,16 @@ final class MotorSync {
 
         // 4. ESCRITA: um único lote atômico (máximo de 500 operações).
         try {
-          await _remoto.enviarLote(
-            uid,
-            [for (final item in paraEnviar) item.escrita],
-          );
+          await _remoto.enviarLote(uid, [for (final item in paraEnviar) item.escrita]);
         } catch (erro) {
           // 5b. COMMIT FALHOU: nenhum item sai da fila; tentativas++ e falha.
           final tipoErro = erro.runtimeType.toString();
           await _banco.transaction(() async {
             for (final item in paraEnviar) {
-              await _banco.customStatement(
-                'UPDATE ${item.grupo.tabela} SET estado_sync = ? WHERE id = ?',
-                [EstadoSync.falha.name, item.grupo.registroId],
-              );
+              await _banco.customStatement('UPDATE ${item.grupo.tabela} SET estado_sync = ? WHERE id = ?', [
+                EstadoSync.falha.name,
+                item.grupo.registroId,
+              ]);
               for (final idFila in item.grupo.idsFila) {
                 await _banco.customStatement(
                   'UPDATE fila_sync SET tentativas = tentativas + 1, ultimo_erro = ? WHERE id = ?',
@@ -356,16 +343,12 @@ final class MotorSync {
   }
 
   Future<_RegistroLocal?> _lerRegistroLocal(String tabela, String id) async {
-    final linha = await _banco.customSelect(
-      'SELECT * FROM $tabela WHERE id = ?',
-      variables: [Variable.withString(id)],
-    ).getSingleOrNull();
+    final linha = await _banco
+        .customSelect('SELECT * FROM $tabela WHERE id = ?', variables: [Variable.withString(id)])
+        .getSingleOrNull();
     if (linha == null) return null;
 
-    final dados = <String, Object?>{
-      for (final entry in linha.data.entries)
-        if (!_colunasControle.contains(entry.key)) entry.key: entry.value,
-    };
+    final dados = RegistrosLocaisSync(_banco).paraEnvio(tabela, id, linha.data);
 
     return _RegistroLocal(
       versao: linha.read<int>('versao'),

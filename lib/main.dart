@@ -4,6 +4,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'app/app.dart';
 import 'app/coordenador_lembretes.dart';
+import 'app/coordenador_sincronizacao.dart';
 import 'core/formato/datas.dart';
 import 'core/inicializacao.dart';
 import 'core/sync/firebase_inicializacao.dart';
@@ -21,6 +22,6 @@ Future<void> main() async {
 
   // O banco local (drift) abre na primeira leitura do `bancoProvider`.
   runApp(
-    const ProviderScope(child: CoordenadorLembretes(child: PetAmigoApp())),
+    const ProviderScope(child: CoordenadorSincronizacao(child: CoordenadorLembretes(child: PetAmigoApp()))),
   );
 }
