@@ -39,9 +39,10 @@ Future<void> montar(
   List<Override> extras = const [],
   AdiadasFalsas? adiadas,
   DiarioFalsos? diario,
+  double altura = 2400,
 }) async {
   tester.view
-    ..physicalSize = const Size(390, 2400)
+    ..physicalSize = Size(390, altura)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -88,6 +89,7 @@ void main() {
     expect(find.text('Sugestões'), findsNothing, reason: 'sem sugestões, o card não aparece');
 
     for (final botao in [
+      'Trocar ou cadastrar pet',
       'Editar pet',
       'Registrar refeição',
       'Entender a referência',
@@ -140,7 +142,10 @@ void main() {
       ],
     );
 
-    expect(textoDoCard(tester, 'Hoje · 30 set.'), 'Ração 108 kcal • Petiscos 12 kcal\nTotal: 120 de 397 kcal');
+    expect(
+      textoDoCard(tester, 'Hoje · 30 set.'),
+      'Ração 108 kcal • Petiscos 12 kcal\nTotal: 120 de 397 kcal',
+    );
   });
 
   testWidgets('com 2 pets: "Trocar de pet" e o cabeçalho abre o N1', (tester) async {
@@ -154,7 +159,10 @@ void main() {
   });
 
   testWidgets('trocar o pet atual troca a tela inteira (U2-10)', (tester) async {
-    final thor = luna(id: 'p2', nome: 'Thor').copyWith(especie: Especie.cao, sexo: Sexo.macho, castrado: false);
+    final thor = luna(
+      id: 'p2',
+      nome: 'Thor',
+    ).copyWith(especie: Especie.cao, sexo: Sexo.macho, castrado: false);
     final pets = PetsFalsos(iniciais: [(thor, 12), (luna(), 5.4)]);
     await montar(
       tester,
@@ -221,26 +229,91 @@ void main() {
     expect(adiadas.adiadas, {TipoSugestao.reduzirPetiscos: agora});
   });
 
-  testWidgets('"Entender a referência" abre a tela 18 com os números da Luna; os dois botões fecham', (tester) async {
-    await montar(tester, pets: PetsFalsos(iniciais: [(luna(), 5.4)]), pesos: {'p1': Stream.value(pesagem('p1', 5.4))});
+  testWidgets('"Entender a referência" agrupa o resultado e as etapas; voltar fecha', (tester) async {
+    await montar(
+      tester,
+      pets: PetsFalsos(iniciais: [(luna(), 5.4)]),
+      pesos: {'p1': Stream.value(pesagem('p1', 5.4))},
+    );
 
-    for (final botao in ['Voltar ao perfil', 'Voltar']) {
-      await tester.tap(find.widgetWithText(PaBotao, 'Entender a referência'));
-      await tester.pumpAndSettle();
-      expect(find.byType(DialogoComoMeta), findsOneWidget);
-      expect(find.text('Como a meta é calculada'), findsOneWidget);
-      expect(find.text('Fórmula veterinária (NRC).'), findsOneWidget);
-      expect(
-        tester.widget<PaDialogo>(find.byType(PaDialogo)).texto,
-        'RER = 70 × peso^0,75 = 70 × 5,4^0,75 = 248 kcal\n'
-        'Fator 1,6 (castrada) → meta de 397 kcal por dia\n'
-        'Estimativa educativa. Não substitui a avaliação do veterinário.',
-      );
-      expect(tester.widget<PaBotao>(find.widgetWithText(PaBotao, 'Voltar ao perfil')).variante, PaBotaoVariante.primario);
+    await tester.tap(find.widgetWithText(PaBotao, 'Entender a referência'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DialogoComoMeta), findsOneWidget);
+    expect(find.text('Como a meta é calculada'), findsOneWidget);
+    expect(find.text('Fórmula veterinária (NRC).'), findsOneWidget);
+    expect(find.text('Meta diária de Luna'), findsOneWidget);
+    expect(find.text('397 kcal por dia'), findsOneWidget);
+    expect(find.text('Peso usado: 5,4 kg (última pesagem)'), findsOneWidget);
+    expect(find.text('70 × 5,4^0,75 = 248 kcal'), findsOneWidget);
+    expect(find.text('Fator 1,6 • castrada'), findsOneWidget);
+    expect(find.text('Estimativa educativa. Não substitui a avaliação do veterinário.'), findsOneWidget);
+    expect(find.text('Equivalência em alimento'), findsNothing);
+    expect(find.widgetWithText(PaBotao, 'Voltar'), findsNothing);
+    expect(
+      tester.widget<PaBotao>(find.widgetWithText(PaBotao, 'Voltar ao perfil')).variante,
+      PaBotaoVariante.primario,
+    );
 
-      await tester.tap(find.widgetWithText(PaBotao, botao));
+    await tester.tap(find.widgetWithText(PaBotao, 'Voltar ao perfil'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DialogoComoMeta), findsNothing);
+  });
+
+  testWidgets('com um pet: cadastra outro pelo botão visível e alterna sem perder a meta anterior', (
+    tester,
+  ) async {
+    final pets = PetsFalsos(iniciais: [(luna(), 5.4)]);
+    await montar(
+      tester,
+      pets: pets,
+      altura: 844,
+      pesos: {'p1': Stream.value(pesagem('p1', 5.4)), 'novo-1': Stream.value(pesagem('novo-1', 12))},
+    );
+
+    Future<void> tocar(Finder alvo) async {
+      await tester.ensureVisible(alvo);
       await tester.pumpAndSettle();
-      expect(find.byType(DialogoComoMeta), findsNothing, reason: botao);
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
     }
+
+    Future<void> escolher(String campo, String opcao) async {
+      await tocar(find.textContaining('$campo • '));
+      await tocar(find.widgetWithText(PaBotao, opcao));
+    }
+
+    final gerenciar = find.widgetWithText(PaBotao, 'Trocar ou cadastrar pet');
+    await tocar(gerenciar);
+    await tocar(find.widgetWithText(PaBotao, 'Cadastrar outro pet'));
+    expect(find.byType(DialogoSeusPets), findsNothing);
+    await tester.enterText(find.byType(TextField).first, 'Thor');
+    await escolher('Espécie', 'Cão');
+    await escolher('Sexo', 'Macho');
+    await tocar(find.textContaining('Idade • '));
+    await tocar(find.widgetWithText(PaBotao, '2 anos'));
+    await tocar(find.widgetWithText(PaBotao, '0 meses'));
+    await escolher('Castração', 'Não');
+    await escolher('Atividade', 'Moderada');
+    await tester.enterText(find.byType(TextField).last, '12');
+    await tocar(find.widgetWithText(PaBotao, 'Salvar pet'));
+
+    expect(pets.cadastros.single.$1.nome, 'Thor');
+    expect(pets.atual, 'novo-1');
+    expect(find.byType(DialogoDadosPet), findsNothing);
+    expect(find.widgetWithText(PaCard, 'Thor'), findsOneWidget);
+    expect(pets.cadastros.single.$2, 12);
+    expect(textoDoCard(tester, 'Referência alimentar'), startsWith('Meta de hoje: 812 kcal'));
+
+    await tocar(gerenciar);
+    await tocar(find.textContaining('Luna •'));
+    expect(pets.atual, 'p1');
+    expect(textoDoCard(tester, 'Referência alimentar'), startsWith('Meta de hoje: 397 kcal'));
+
+    await tocar(gerenciar);
+    await tocar(find.textContaining('Thor •'));
+    expect(pets.atual, 'novo-1');
+    expect(pets.cadastros, hasLength(1));
+    expect(pets.exclusoes, isEmpty);
+    expect(tester.takeException(), isNull);
   });
 }

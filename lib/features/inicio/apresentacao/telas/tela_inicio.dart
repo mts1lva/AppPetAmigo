@@ -34,10 +34,7 @@ import '../widgets/cabecalho_pet.dart';
 /// Tela 01 Início (`pacote-1` → 01; U2-10). Tudo do **pet atual**: trocar de
 /// pet no N1 troca a tela inteira.
 ///
-/// Os cards Hoje, Sugestões, Lembretes e Seu controle leem os providers dos
-/// outros pacotes, que ainda são stubs; cada dono troca o stub pelo real sem
-/// mudar esta tela. Os botões que abrem diálogos de outros pacotes ficam sem
-/// ação até o dono ligar (TODO com o código da tarefa).
+/// O gerenciamento de pets fica visível mesmo com apenas um cadastro.
 class TelaInicio extends ConsumerWidget {
   const TelaInicio({super.key});
 
@@ -59,6 +56,7 @@ class TelaInicio extends ConsumerWidget {
       subtitulo: subtituloInicio,
       filhos: [
         CabecalhoPet(pet: pet, hoje: hoje, variosPets: variosPets, aoTocar: () => abrirSeusPets(context)),
+        PaBotao.secundario(texto: 'Trocar ou cadastrar pet', aoTocar: () => abrirSeusPets(context)),
         _CardPerfil(pet: pet, hoje: hoje),
         _CardHoje(petId: pet.id, hoje: hoje),
         _CardSugestoes(petId: pet.id),
@@ -149,7 +147,8 @@ class _CardSugestoes extends ConsumerWidget {
           PaBotao.secundario(texto: textoAcaoSugestao(s.tipo), aoTocar: () => context.go(_rotaDa(s.tipo))),
           PaBotao.secundario(
             texto: botaoAgoraNao,
-            aoTocar: () => ref.read(sugestoesAdiadasRepositorioProvider).adiar(s.tipo, ref.read(agoraProvider)()),
+            aoTocar: () =>
+                ref.read(sugestoesAdiadasRepositorioProvider).adiar(s.tipo, ref.read(agoraProvider)()),
           ),
         ],
       ],
@@ -200,7 +199,10 @@ class _CardLembretes extends ConsumerWidget {
       titulo: tituloLembretes,
       texto: textoLembretes(lembretes),
       filhos: [
-        PaBotao.secundario(texto: botaoConfigurarLembretes, aoTocar: () => abrirLembretes(context, petId: petId)),
+        PaBotao.secundario(
+          texto: botaoConfigurarLembretes,
+          aoTocar: () => abrirLembretes(context, petId: petId),
+        ),
       ],
     );
   }
@@ -216,12 +218,7 @@ class _CardSeuControle extends ConsumerWidget {
     return PaCard(
       titulo: tituloSeuControle,
       texto: estado == null ? null : textoSeuControle(estado),
-      filhos: [
-        PaBotao.secundario(
-          texto: botaoPrivacidade,
-          aoTocar: () => abrirSeusDados(context),
-        ),
-      ],
+      filhos: [PaBotao.secundario(texto: botaoPrivacidade, aoTocar: () => abrirSeusDados(context))],
     );
   }
 }
