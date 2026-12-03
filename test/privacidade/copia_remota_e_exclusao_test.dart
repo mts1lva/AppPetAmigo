@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:petamigo/core/banco/daos/config_dao.dart';
 import 'package:petamigo/core/banco/database.dart';
@@ -33,6 +34,7 @@ final class _AuthFalsa implements AutenticacaoCopia {
   String? _uid;
   int contasApagadas = 0;
   int saidas = 0;
+  bool exigirSenhaRecente = false;
 
   @override
   String? get emailAtual => _email;
@@ -48,6 +50,14 @@ final class _AuthFalsa implements AutenticacaoCopia {
   }
 
   @override
+  Future<String> confirmarAcesso(String email, String senha) async {
+    exigirSenhaRecente = false;
+    _email = email;
+    _uid = email == 'outra@pet.com' ? 'outra-conta' : 'uid-teste-1';
+    return _uid!;
+  }
+
+  @override
   Future<void> sair() async {
     saidas++;
     _email = null;
@@ -56,6 +66,9 @@ final class _AuthFalsa implements AutenticacaoCopia {
 
   @override
   Future<void> apagarContaAtual() async {
+    if (exigirSenhaRecente) {
+      throw FirebaseAuthException(code: 'requires-recent-login');
+    }
     contasApagadas++;
     _email = null;
     _uid = null;
@@ -90,7 +103,9 @@ void main() {
   tearDown(() => banco.close());
 
   Future<void> inserirPet(String id, String nome) async {
-    await banco.into(banco.pets).insert(
+    await banco
+        .into(banco.pets)
+        .insert(
           PetsCompanion.insert(
             id: id,
             criadoEm: agora,
@@ -169,7 +184,9 @@ void main() {
       await banco.configDao.gravar(ChavesConfig.copiaRemotaAtiva, 'true');
       expect(await calcularEstadoCopia(banco, agora: () => agora), CopiaSincronizada(agora));
 
-      await banco.into(banco.itensFilaSync).insert(
+      await banco
+          .into(banco.itensFilaSync)
+          .insert(
             ItensFilaSyncCompanion.insert(
               tabela: ColecoesSync.pets,
               registroId: 'p1',
@@ -179,12 +196,12 @@ void main() {
           );
       expect(await calcularEstadoCopia(banco, agora: () => agora), const CopiaPendente(1));
 
-      await (banco.update(banco.itensFilaSync)).write(
-        const ItensFilaSyncCompanion(tentativas: Value(1)),
-      );
+      await (banco.update(banco.itensFilaSync)).write(const ItensFilaSyncCompanion(tentativas: Value(1)));
       expect(await calcularEstadoCopia(banco, agora: () => agora), const CopiaComFalha());
 
-      await banco.into(banco.conflitos).insert(
+      await banco
+          .into(banco.conflitos)
+          .insert(
             ConflitosCompanion.insert(
               tabela: ColecoesSync.pets,
               registroId: 'p1',
@@ -199,7 +216,9 @@ void main() {
   group('ResolucaoConflitos (P5-3.4)', () {
     test('manterVersaoLocal reenfileira e remove conflito; usarVersaoDaCopia sincroniza', () async {
       await inserirPet('p1', 'Luna local');
-      await banco.into(banco.conflitos).insert(
+      await banco
+          .into(banco.conflitos)
+          .insert(
             ConflitosCompanion.insert(
               tabela: ColecoesSync.pets,
               registroId: 'p1',
@@ -235,6 +254,7 @@ void main() {
 
   group('ExclusaoIntegralRemota (P5-3.5)', () {
     test('aguarda Wi-Fi; no Wi-Fi apaga remoto, apaga conta e marca concluída', () async {
+      await auth.entrarOuCriarConta('tutor@pet.com', '123456');
       await banco.configDao.gravar(ChavesConfig.exclusaoRemotaPendente, 'true');
       await banco.configDao.gravar(ChavesConfig.uid, 'uid-teste-1');
       remoto.gravarRemoto(
@@ -250,12 +270,7 @@ void main() {
         ),
       );
 
-      final exclusaoRemota = ExclusaoIntegralRemota(
-        banco: banco,
-        remoto: remoto,
-        auth: auth,
-        wifi: wifi,
-      );
+      final exclusaoRemota = ExclusaoIntegralRemota(banco: banco, remoto: remoto, auth: auth, wifi: wifi);
 
       wifi.conectado = false;
       expect(await exclusaoRemota.executarSePendente(), isFalse);
@@ -268,6 +283,40 @@ void main() {
       expect(await banco.configDao.ler(ChavesConfig.exclusaoRemotaPendente), 'false');
       expect(await banco.configDao.ler(chaveExclusaoRemotaConcluida), 'true');
       expect(remoto.redeLigada, isFalse);
+    });
+
+    test('login recente mantém a exclusão pendente até confirmar a mesma conta', () async {
+      await auth.entrarOuCriarConta('tutor@pet.com', '123456');
+      auth.exigirSenhaRecente = true;
+      await banco.configDao.gravar(ChavesConfig.uid, 'uid-teste-1');
+      await banco.configDao.gravar(ChavesConfig.exclusaoRemotaPendente, 'true');
+      final exclusao = ExclusaoIntegralRemota(banco: banco, remoto: remoto, auth: auth, wifi: wifi);
+      expect(await exclusao.executarSePendente(), isFalse);
+      expect(await banco.configDao.ler(chaveReautenticacaoExclusao), 'true');
+      expect(await banco.configDao.ler(ChavesConfig.exclusaoRemotaPendente), 'true');
+      expect(auth.contasApagadas, 0);
+      expect(remoto.redeLigada, isFalse);
+      await expectLater(exclusao.confirmarConta('outra@pet.com', '123456'), throwsStateError);
+      expect(auth.contasApagadas, 0);
+      expect(await banco.configDao.ler(ChavesConfig.uid), 'uid-teste-1');
+      expect(await exclusao.confirmarConta('tutor@pet.com', '123456'), isTrue);
+      expect(auth.contasApagadas, 1);
+      expect(await banco.configDao.ler(chaveReautenticacaoExclusao), isNull);
+      expect(await banco.configDao.ler(chaveExclusaoRemotaConcluida), 'true');
+    });
+
+    test('conta desconectada exige confirmação e não apaga a conta errada', () async {
+      await banco.configDao.gravar(ChavesConfig.uid, 'uid-teste-1');
+      await banco.configDao.gravar(ChavesConfig.exclusaoRemotaPendente, 'true');
+      final exclusao = ExclusaoIntegralRemota(banco: banco, remoto: remoto, auth: auth, wifi: wifi);
+      expect(await exclusao.executarSePendente(), isFalse);
+      expect(auth.contasApagadas, 0);
+      expect(await banco.configDao.ler(chaveReautenticacaoExclusao), 'true');
+      wifi.conectado = false;
+      expect(await exclusao.confirmarConta('tutor@pet.com', '123456'), isFalse);
+      expect(auth.uidAtual, isNull);
+      wifi.conectado = true;
+      expect(await exclusao.confirmarConta('tutor@pet.com', '123456'), isTrue);
     });
   });
 }

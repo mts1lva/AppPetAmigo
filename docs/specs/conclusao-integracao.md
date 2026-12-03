@@ -5,7 +5,7 @@ Revisão de 03/12/2026 sobre a `dev`, com o código do PR #34 e as correções d
 ## Fluxos disponíveis
 
 - **Resumo para consulta:** Evolução → Compartilhar resumo → escolher período → Abrir compartilhamento. O PDF A4 usa Inter, o perfil do pet selecionado, os mesmos modelos matemáticos da Evolução, meta NRC, indicadores, gráfico, alimentação, atividades, pesagens e ECC/objetivo. Dias vazios aparecem como `sem registros`. O aviso educativo se repete no rodapé de todas as páginas. O arquivo é local e temporário, e só abre o compartilhamento após solicitação.
-- **Exclusão integral:** Seus dados → Excluir todos os dados → confirmação. A transação apaga todos os pets e seus registros, limpa fila/conflitos e volta ao primeiro acesso. Alarmes e fotos são removidos. Uma falha na limpeza mantém as referências necessárias para repetir a operação. Quando existia cópia remota, a exclusão das coleções e da conta é concluída no Wi-Fi.
+- **Exclusão integral:** Seus dados → Excluir todos os dados → confirmação. A transação apaga todos os pets e seus registros, limpa fila/conflitos e volta ao primeiro acesso. Alarmes e fotos são removidos. Uma falha na limpeza mantém as referências necessárias para repetir a operação. Quando existia cópia remota, mesmo desativada, a exclusão das coleções e da conta é concluída no Wi-Fi. Se a sessão expirou ou o Firebase pede login recente, **Concluir remoção da cópia** confirma a mesma conta com senha, sem armazená-la ou criar outra conta.
 - **Cópia remota opcional:** ativação com e-mail/senha no Wi-Fi, envio dos registros existentes em lotes, recebimento de alterações e restauração do banco local. O coordenador reage à fila, ao retorno ao app e à conectividade. Sem Wi-Fi não inicia envio/recebimento. Operações de ativação, sincronização e exclusão usam uma trava compartilhada.
 
 ## Correções da integração
@@ -18,7 +18,7 @@ Revisão de 03/12/2026 sobre a `dev`, com o código do PR #34 e as correções d
 
 ## Verificação
 
-No Windows, com Flutter 3.50.1 / Dart 3.14.0, a suíte local completa passou com **651 testes**, incluindo os testes oficiais T1–T5, goldens, o relatório e as regressões de restauração/limpeza. A análise estática não encontrou problemas. A integração Firebase é executada separadamente no Emulator Suite pelo CI do PR.
+No Windows, com Flutter 3.50.1 / Dart 3.14.0, a suíte local completa passou com **655 testes**, incluindo os testes oficiais T1–T5, goldens, o relatório e as regressões de restauração, limpeza e confirmação de conta na exclusão. A análise estática não encontrou problemas. A integração Firebase é executada separadamente no Emulator Suite pelo CI do PR.
 
 ```text
 flutter analyze

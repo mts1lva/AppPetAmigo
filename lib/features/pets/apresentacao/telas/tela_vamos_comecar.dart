@@ -14,6 +14,7 @@ class TelaVamosComecar extends StatelessWidget {
     super.key,
     required this.aoCadastrar,
     this.mensagemRemocaoRemota,
+    this.aoConfirmarRemocao,
   });
 
   /// Abre o 05 Dados do pet em modo cadastro.
@@ -21,6 +22,7 @@ class TelaVamosComecar extends StatelessWidget {
 
   /// Mensagem extra após exclusão integral com cópia remota ativa (P5-3.5).
   final String? mensagemRemocaoRemota;
+  final VoidCallback? aoConfirmarRemocao;
 
   @override
   Widget build(BuildContext context) {
@@ -40,8 +42,9 @@ class TelaVamosComecar extends StatelessWidget {
               Semantics(header: true, child: const Text('Vamos começar?', style: PaTexto.titulo)),
               const Text('Cadastre seu cão ou gato.', style: PaTexto.legenda),
               const Text('Não há pet nem registros neste aparelho.', style: PaTexto.corpo),
-              if (mensagemRemocaoRemota != null)
-                Text(mensagemRemocaoRemota!, style: PaTexto.corpo),
+              if (mensagemRemocaoRemota != null) Text(mensagemRemocaoRemota!, style: PaTexto.corpo),
+              if (aoConfirmarRemocao != null)
+                PaBotao.secundario(texto: 'Concluir remoção da cópia', aoTocar: aoConfirmarRemocao),
               PaBotao.primario(texto: 'Cadastrar pet', aoTocar: aoCadastrar),
             ]),
           ),

@@ -7,6 +7,8 @@ import '../../../pets/apresentacao/providers/pets_providers.dart';
 import '../../domain/entidades/estado_copia.dart';
 import '../providers/estado_copia_provider.dart';
 import '../providers/privacidade_providers.dart';
+import '../../data/repositorios/exclusao_integral_remota.dart';
+import 'dialogo_confirmar_exclusao_remota.dart';
 import 'dialogo_copia_remota.dart';
 import 'dialogo_copia_remota_opcional.dart';
 
@@ -86,12 +88,25 @@ class _DialogoSeusDadosState extends ConsumerState<DialogoSeusDados> {
     final petId = ref.watch(petAtualIdProvider).value;
     final pet = petId == null ? null : ref.watch(petProvider(petId)).value;
     final nomePet = pet?.nome ?? 'seu pet';
+    final remocao = ref.watch(mensagemRemocaoRemotaProvider).value;
 
     return PaDialogo(
       titulo: DialogoSeusDados.tituloSeusDados,
       subtitulo: DialogoSeusDados.subtituloSeusDados,
       texto: textoSeusDados(nomePet),
       botoes: [
+        if (remocao == mensagemRemocaoRemotaReautenticar)
+          PaBotao.secundario(
+            texto: 'Concluir remoção da cópia',
+            aoTocar: _ocupado
+                ? null
+                : () {
+                    final nav = Navigator.of(context);
+                    final ctx = nav.context;
+                    nav.pop();
+                    abrirConfirmacaoExclusaoRemota(ctx);
+                  },
+          ),
         PaBotao.primario(
           texto: DialogoSeusDados.botaoCopiaRemota,
           aoTocar: _ocupado
@@ -113,14 +128,8 @@ class _DialogoSeusDadosState extends ConsumerState<DialogoSeusDados> {
                   }
                 },
         ),
-        PaBotao.primario(
-          texto: DialogoSeusDados.botaoExportarDados,
-          aoTocar: _ocupado ? null : _exportar,
-        ),
-        PaBotao.perigo(
-          texto: DialogoSeusDados.botaoExcluirTodos,
-          aoTocar: _ocupado ? null : _excluirTodos,
-        ),
+        PaBotao.primario(texto: DialogoSeusDados.botaoExportarDados, aoTocar: _ocupado ? null : _exportar),
+        PaBotao.perigo(texto: DialogoSeusDados.botaoExcluirTodos, aoTocar: _ocupado ? null : _excluirTodos),
         PaBotao.secundario(
           texto: DialogoSeusDados.botaoVoltar,
           aoTocar: _ocupado ? null : () => Navigator.of(context).pop(),

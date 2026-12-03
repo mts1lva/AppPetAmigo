@@ -43,6 +43,11 @@ final class ExclusaoIntegralLocal {
 
     await _banco.transaction(() async {
       final copiaAtiva = await _banco.configDao.ler(ChavesConfig.copiaRemotaAtiva) == 'true';
+      final uid = await _banco.configDao.ler(ChavesConfig.uid);
+      final tinhaCopia =
+          copiaAtiva ||
+          (uid != null && uid.isNotEmpty) ||
+          await _banco.configDao.ler(ChavesConfig.exclusaoRemotaPendente) == 'true';
       final anteriores = await _banco.configDao.ler(chaveFotosAExcluir);
       final paraApagar = {
         ...caminhosFotos,
@@ -68,7 +73,7 @@ final class ExclusaoIntegralLocal {
       await _banco.configDao.gravar(ChavesConfig.sugestoesAdiadas, null);
       await _banco.configDao.gravar(ChavesConfig.ultimoPull, null);
 
-      if (copiaAtiva) {
+      if (tinhaCopia) {
         remotaPendente = true;
         await _banco.configDao.gravar(ChavesConfig.copiaRemotaAtiva, 'false');
         await _banco.configDao.gravar(ChavesConfig.exclusaoRemotaPendente, 'true');

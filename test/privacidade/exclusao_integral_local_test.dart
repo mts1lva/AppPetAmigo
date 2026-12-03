@@ -167,6 +167,17 @@ void main() {
     expect(await banco.configDao.ler(ChavesConfig.uid), 'uid-1');
   });
 
+  test('excluir também remove a cópia guardada depois de desativar a sincronização', () async {
+    await banco.configDao.gravar(ChavesConfig.copiaRemotaAtiva, 'false');
+    await banco.configDao.gravar(ChavesConfig.uid, 'uid-1');
+    expect(await exclusao.executar(), isTrue);
+    expect(
+      await banco.configDao.ler(ChavesConfig.exclusaoRemotaPendente),
+      'true',
+    );
+    expect(await banco.configDao.ler(ChavesConfig.uid), 'uid-1');
+  });
+
   test(
     'retoma a limpeza de fotos e alarmes mesmo depois de apagar o cadastro',
     () async {

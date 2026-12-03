@@ -40,7 +40,9 @@ final class _Wifi implements VerificadorWifi {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
-    if (Firebase.apps.isEmpty) await Firebase.initializeApp(options: DefaultFirebaseOptions.android);
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(options: DefaultFirebaseOptions.android);
+    }
     await usarEmuladores();
   });
 
@@ -70,8 +72,12 @@ void main() {
     }
     await inserirPet(banco, 'p1', agora);
     fotos.arquivos['/privado/luna.jpg'] = Uint8List.fromList([1, 2, 3]);
-    await (banco.update(banco.pets))
-        .write(const PetsCompanion(nome: Value('Luna'), fotoArquivo: Value('/privado/luna.jpg')));
+    await (banco.update(banco.pets)).write(
+      const PetsCompanion(
+        nome: Value('Luna'),
+        fotoArquivo: Value('/privado/luna.jpg'),
+      ),
+    );
     await banco
         .into(banco.atividades)
         .insert(
@@ -112,14 +118,21 @@ void main() {
     expect((await motor.executarEnvio()).ignoradoSemWifi, isTrue);
     wifi.ligado = true;
     expect((await motor.executarEnvio()).itensSincronizados, 3);
-    await EnviarFotos(banco: banco, remoto: remoto, wifi: wifi, fotos: FotosPetSync(fotos)).executar();
+    await EnviarFotos(
+      banco: banco,
+      remoto: remoto,
+      wifi: wifi,
+      fotos: FotosPetSync(fotos),
+    ).executar();
     await remoto.ligarRede();
     final base = FirebaseFirestore.instance.collection('usuarios').doc(uid);
-    final atividade = (await base.collection('atividades').doc('a1').get()).data()!;
+    final atividade = (await base.collection('atividades').doc('a1').get())
+        .data()!;
     expect(atividade['petId'], 'p1');
     expect(atividade['dataHora'], isA<Timestamp>());
     expect(atividade.containsKey('pet_id'), isFalse);
-    final lembrete = (await base.collection('lembretes').doc('l1').get()).data()!;
+    final lembrete = (await base.collection('lembretes').doc('l1').get())
+        .data()!;
     expect(lembrete['hora'], 480);
     expect(lembrete.containsKey('notificacaoId'), isFalse);
     await remoto.desligarRede();
@@ -132,13 +145,25 @@ void main() {
       reagendarTodos: () => container.read(reagendarTodosProvider)(),
     );
     await receber.executar();
-    expect((await restaurado.select(restaurado.pets).get()).single.nome, 'Luna');
-    expect((await restaurado.select(restaurado.atividades).get()).single.duracaoMin, 10);
+    expect(
+      (await restaurado.select(restaurado.pets).get()).single.nome,
+      'Luna',
+    );
+    expect(
+      (await restaurado.select(restaurado.atividades).get()).single.duracaoMin,
+      10,
+    );
     expect(agendador.agendados.values.single.lembrete.petId, 'p1');
     expect(recebidas.guardadas, hasLength(1));
     expect(await restaurado.select(restaurado.itensFilaSync).get(), isEmpty);
 
-    await ExclusaoIntegralLocal(banco: restaurado, fotos: recebidas, agendador: agendador).executar();
+    await AutenticacaoCopiaFirebase().sair();
+    await restaurado.configDao.gravar(ChavesConfig.copiaRemotaAtiva, 'false');
+    await ExclusaoIntegralLocal(
+      banco: restaurado,
+      fotos: recebidas,
+      agendador: agendador,
+    ).executar();
     expect(await restaurado.select(restaurado.pets).get(), isEmpty);
     expect(agendador.agendados, isEmpty);
     wifi.ligado = false;
@@ -150,8 +175,19 @@ void main() {
     );
     expect(await exclusao.executarSePendente(), isFalse);
     wifi.ligado = true;
-    expect(await exclusao.executarSePendente(), isTrue);
+    expect(await exclusao.executarSePendente(), isFalse);
+    expect(await restaurado.configDao.ler(chaveReautenticacaoExclusao), 'true');
+    expect(
+      await exclusao.confirmarConta(
+        'teste.conclusao-p3@petamigo.invalid',
+        'senha-teste-123456',
+      ),
+      isTrue,
+    );
     expect(FirebaseAuth.instance.currentUser, isNull);
-    expect(await restaurado.configDao.ler(ChavesConfig.exclusaoRemotaPendente), 'false');
+    expect(
+      await restaurado.configDao.ler(ChavesConfig.exclusaoRemotaPendente),
+      'false',
+    );
   });
 }

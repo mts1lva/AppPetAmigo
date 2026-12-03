@@ -87,13 +87,25 @@ final exclusaoIntegralRemotaProvider = Provider<ExclusaoIntegralRemota>(
 /// Mensagem extra da tela 26 sobre remoção remota pendente ou concluída
 /// (`pacote-5` → Exclusão integral; P5-3.5).
 final mensagemRemocaoRemotaProvider = StreamProvider<String?>((ref) {
-  final dao = ref.watch(bancoProvider).configDao;
-  return dao.observar(ChavesConfig.exclusaoRemotaPendente).asyncMap((pendente) async {
-    if (pendente == 'true') return mensagemRemocaoRemotaPendente;
+  final banco = ref.watch(bancoProvider);
+  final dao = banco.configDao;
+  return banco.select(banco.config).watch().asyncMap((_) async {
+    if (await dao.ler(ChavesConfig.exclusaoRemotaPendente) == 'true') {
+      if (await dao.ler(chaveReautenticacaoExclusao) == 'true') {
+        return mensagemRemocaoRemotaReautenticar;
+      }
+      return mensagemRemocaoRemotaPendente;
+    }
     final concluida = await dao.ler(chaveExclusaoRemotaConcluida);
     if (concluida == 'true') return mensagemRemocaoRemotaConcluida;
     return null;
   });
+});
+
+final confirmarContaExclusaoProvider = Provider<Future<bool> Function(String, String)>((ref) {
+  final exclusao = ref.watch(exclusaoIntegralRemotaProvider);
+  final trava = ref.watch(travaSyncProvider);
+  return (email, senha) => trava.executar(() => exclusao.confirmarConta(email, senha));
 });
 
 final travaSyncProvider = Provider((ref) => TravaSync());
@@ -133,7 +145,9 @@ final cicloCopiaRemotaProvider = Provider<Future<void> Function()>((ref) {
         await exclusao.executarSePendente();
         return;
       }
-      if (await banco.configDao.ler(ChavesConfig.copiaRemotaAtiva) != 'true') return;
+      if (await banco.configDao.ler(ChavesConfig.copiaRemotaAtiva) != 'true') {
+        return;
+      }
       final resultado = await motor.executarEnvio();
       if (resultado.falhou) throw StateError('Envio não concluído.');
       await fotos.executar();

@@ -21,6 +21,9 @@ abstract interface class AutenticacaoCopia {
   /// Cria a conta com e-mail e senha; se o e-mail já existir, faz login.
   Future<String> entrarOuCriarConta(String email, String senha);
 
+  /// Confirma uma conta existente, sem criar outra durante a exclusão.
+  Future<String> confirmarAcesso(String email, String senha);
+
   Future<void> sair();
 
   Future<void> apagarContaAtual();
@@ -60,8 +63,20 @@ final class AutenticacaoCopiaFirebase implements AutenticacaoCopia {
   Future<void> sair() => _instancia.signOut();
 
   @override
+  Future<String> confirmarAcesso(String email, String senha) async {
+    final cred = await _instancia.signInWithEmailAndPassword(email: email, password: senha);
+    final uid = cred.user?.uid;
+    if (uid == null) throw StateError('Autenticação sem uid.');
+    return uid;
+  }
+
+  @override
   Future<void> apagarContaAtual() async {
-    await _instancia.currentUser?.delete();
+    final usuario = _instancia.currentUser;
+    if (usuario == null) {
+      throw StateError('Confirme a conta para concluir a exclusão.');
+    }
+    await usuario.delete();
   }
 }
 
